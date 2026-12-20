@@ -43,15 +43,22 @@ const elements = {
     hintModal: document.getElementById("hint-modal"),
     hintTitle: document.getElementById("hint-title"),
     hintText: document.getElementById("hint-text"),
-    hintClose: document.getElementById("hint-close")
+    hintClose: document.getElementById("hint-close"),
+    passwordModal: document.getElementById("password-modal"),
+    passwordInput: document.getElementById("password-input"),
+    passwordError: document.getElementById("password-error"),
+    passwordSubmit: document.getElementById("password-submit"),
+    passwordCancel: document.getElementById("password-cancel")
 };
 
 const pieceImageCache = new Map();
 const undoStack = [];
 let state = createInitialState();
 
+const HINT_PASSWORD = "cheese";
+
 elements.resetBtn.addEventListener("click", resetGame);
-elements.hintBtn.addEventListener("click", showBestMoveHint);
+elements.hintBtn.addEventListener("click", showPasswordPrompt);
 if (elements.hintClose) {
     elements.hintClose.addEventListener("click", hideHintModal);
 }
@@ -59,6 +66,26 @@ if (elements.hintModal) {
     elements.hintModal.addEventListener("click", (event) => {
         if (event.target === elements.hintModal) {
             hideHintModal();
+        }
+    });
+}
+if (elements.passwordSubmit) {
+    elements.passwordSubmit.addEventListener("click", submitPassword);
+}
+if (elements.passwordCancel) {
+    elements.passwordCancel.addEventListener("click", hidePasswordModal);
+}
+if (elements.passwordInput) {
+    elements.passwordInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            submitPassword();
+        }
+    });
+}
+if (elements.passwordModal) {
+    elements.passwordModal.addEventListener("click", (event) => {
+        if (event.target === elements.passwordModal) {
+            hidePasswordModal();
         }
     });
 }
@@ -131,8 +158,50 @@ function createPiece(type, color) {
 function resetGame() {
     undoStack.length = 0;
     state = createInitialState();
+    hidePasswordModal();
     hideHintModal();
     render();
+}
+
+function showPasswordPrompt() {
+    if (isCPU === null || state.result || state.pendingPromotion) {
+        return;
+    }
+    if (isCPU && state.currentPlayer === "black") {
+        return;
+    }
+    if (!elements.passwordModal) {
+        return;
+    }
+
+    elements.passwordInput.value = "";
+    elements.passwordError.textContent = "";
+    elements.passwordModal.classList.remove("hidden");
+    elements.passwordModal.setAttribute("aria-hidden", "false");
+    elements.passwordInput.focus();
+}
+
+function hidePasswordModal() {
+    if (!elements.passwordModal) {
+        return;
+    }
+    elements.passwordModal.classList.add("hidden");
+    elements.passwordModal.setAttribute("aria-hidden", "true");
+    elements.passwordInput.value = "";
+    elements.passwordError.textContent = "";
+}
+
+function submitPassword() {
+    const value = String(elements.passwordInput.value || "").trim().toLowerCase();
+    if (value !== HINT_PASSWORD) {
+        elements.passwordError.textContent = "Wrong password. Try again.";
+        elements.passwordInput.focus();
+        elements.passwordInput.select();
+        return;
+    }
+
+    hidePasswordModal();
+    showBestMoveHint();
 }
 
 function showBestMoveHint() {

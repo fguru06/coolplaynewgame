@@ -113,6 +113,18 @@
         </div>
     </div>
 
+    <div id="password-modal" class="promotion-modal hidden" aria-hidden="true">
+        <div class="promotion-card hint-card" role="dialog" aria-modal="true" aria-labelledby="password-title">
+            <h2 id="password-title">Enter Password</h2>
+            <input id="password-input" class="password-input" type="password" autocomplete="off" aria-label="Password" />
+            <p id="password-error" class="password-error"></p>
+            <div class="password-actions">
+                <button id="password-submit" class="primary-btn" type="button">Unlock</button>
+                <button id="password-cancel" class="secondary-btn" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>

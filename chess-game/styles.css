@@ -283,6 +283,16 @@ h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); color: #e8e0ff; }
     color: #e8e0ff;
 }
 
+.password-input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    background: rgba(10, 10, 32, 0.7); color: var(--text);
+    font: inherit; font-size: 1rem;
+}
+.password-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint-card .password-error { min-height: 1.2em; margin: 8px 0 0; font-size: 0.9rem; color: #ff8b7d; }
+.password-actions { display: flex; gap: 10px; margin-top: 10px; justify-content: flex-end; }
+
 /* Opponent select buttons */
 #opponent-select button {
     transition: opacity 0.25s, transform 0.18s;
