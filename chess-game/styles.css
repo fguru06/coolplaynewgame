@@ -236,7 +236,17 @@ h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); color: #e8e0ff; }
     max-height: 360px; overflow: auto;
     color: var(--muted);
 }
-.move-list li { padding: 4px 0; }
+.move-list li {
+    padding: 4px 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.move-notation { color: var(--text); }
+.move-rating {
+    flex-shrink: 0;
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.move-rating-icon { width: 22px; height: 22px; display: block; }
 
 .promotion-modal {
     position: fixed; inset: 0;
@@ -266,6 +276,13 @@ h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); color: #e8e0ff; }
 }
 .promotion-btn img { width: 34px; height: 34px; }
 
+.hint-card p {
+    margin: 8px 0 18px;
+    font-size: 1.1rem;
+    line-height: 1.5;
+    color: #e8e0ff;
+}
+
 /* Opponent select buttons */
 #opponent-select button {
     transition: opacity 0.25s, transform 0.18s;
@@ -275,6 +292,16 @@ h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); color: #e8e0ff; }
 #mode-friend:hover { transform: translateY(-2px); box-shadow: 0 0 15px rgba(255,209,102,0.35); }
 #mode-cpu { background: linear-gradient(90deg, #06d6a0, #00b4d8); color: #06061a; }
 #mode-cpu:hover { transform: translateY(-2px); box-shadow: 0 0 15px rgba(6,214,160,0.35); }
+
+/* CPU ELO selector */
+.elo-btn {
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer;
+    background: rgba(30, 25, 65, 0.8); color: var(--text);
+    transition: transform 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.elo-btn:hover { transform: translateY(-2px); box-shadow: 0 0 15px rgba(139, 92, 246, 0.3); }
+.elo-btn.active { background: linear-gradient(90deg, #06d6a0, #00b4d8); color: #06061a; }
 
 @media (max-width: 960px) {
     .game-layout { grid-template-columns: 1fr; }

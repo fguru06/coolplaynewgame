@@ -15,13 +15,20 @@
                 <p class="hero-copy">Play a standard game of chess with legal move validation, castling, en passant, promotion, check, checkmate, and stalemate.</p>
             </div>
             <div class="hero-actions">
-                <div id="opponent-select" style="display:flex; gap:8px; align-items:center;">
+                <div id="opponent-select" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <span style="font-size:0.9rem;color:var(--muted);">Opponent:</span>
                     <button id="mode-friend" class="secondary-btn" type="button" style="padding:8px 14px;">Friend</button>
                     <button id="mode-cpu" class="secondary-btn" type="button" style="padding:8px 14px;">CPU</button>
+                    <span id="elo-select" style="display:none; gap:8px; align-items:center; margin-left:4px;">
+                        <span style="font-size:0.9rem;color:var(--muted);">Bot ELO:</span>
+                        <button class="elo-btn" type="button" data-elo="200">200</button>
+                        <button class="elo-btn" type="button" data-elo="600">600</button>
+                        <button class="elo-btn" type="button" data-elo="1000">1000</button>
+                        <button class="elo-btn" type="button" data-elo="1400">1400</button>
+                    </span>
                 </div>
                 <button id="reset-btn" class="primary-btn" type="button">New Game</button>
-                <button id="undo-btn" class="secondary-btn" type="button">Undo Move</button>
+                <button id="hint-btn" class="secondary-btn" type="button">Restart</button>
                 <button class="secondary-btn" type="button" onclick="window.location.href='../index.html'">Home</button>
             </div>
         </section>
@@ -95,6 +102,14 @@
             <h2 id="promotion-title">Choose Promotion</h2>
             <p>Pick the piece for your pawn.</p>
             <div id="promotion-options" class="promotion-options"></div>
+        </div>
+    </div>
+
+    <div id="hint-modal" class="promotion-modal hidden" aria-hidden="true">
+        <div class="promotion-card hint-card" role="dialog" aria-modal="true" aria-labelledby="hint-title">
+            <h2 id="hint-title">Best Move</h2>
+            <p id="hint-text"></p>
+            <button id="hint-close" class="primary-btn" type="button">Got it</button>
         </div>
     </div>
 

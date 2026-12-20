@@ -1,6 +1,5 @@
-﻿// v16 — dead simple: cache everything from static manifest, serve cache-first
-var CACHE = "coolplay-v16"; — dead simple: cache everything from static manifest, serve cache-first
-var CACHE = "coolplay-v15";
+﻿// v17 — dead simple: cache everything from static manifest, serve cache-first
+var CACHE = "coolplay-v17";
 var MANIFEST = "/offline-assets.json";
 var SYNC_TAG = "coolplay-offline-sync";
 

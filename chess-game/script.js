@@ -37,9 +37,13 @@ const elements = {
     moveList: document.getElementById("move-list"),
     moveCount: document.getElementById("move-count"),
     resetBtn: document.getElementById("reset-btn"),
-    undoBtn: document.getElementById("undo-btn"),
+    hintBtn: document.getElementById("hint-btn"),
     promotionModal: document.getElementById("promotion-modal"),
-    promotionOptions: document.getElementById("promotion-options")
+    promotionOptions: document.getElementById("promotion-options"),
+    hintModal: document.getElementById("hint-modal"),
+    hintTitle: document.getElementById("hint-title"),
+    hintText: document.getElementById("hint-text"),
+    hintClose: document.getElementById("hint-close")
 };
 
 const pieceImageCache = new Map();
@@ -47,28 +51,50 @@ const undoStack = [];
 let state = createInitialState();
 
 elements.resetBtn.addEventListener("click", resetGame);
-elements.undoBtn.addEventListener("click", undoMove);
+elements.hintBtn.addEventListener("click", showBestMoveHint);
+if (elements.hintClose) {
+    elements.hintClose.addEventListener("click", hideHintModal);
+}
+if (elements.hintModal) {
+    elements.hintModal.addEventListener("click", (event) => {
+        if (event.target === elements.hintModal) {
+            hideHintModal();
+        }
+    });
+}
 
 // CPU opponent mode (null = not chosen, false = friend, true = CPU plays as black)
 let isCPU = null;
+let cpuElo = 200;
 const modeFriendBtn = document.getElementById("mode-friend");
 const modeCpuBtn = document.getElementById("mode-cpu");
+const eloSelect = document.getElementById("elo-select");
+const eloButtons = Array.from(document.querySelectorAll(".elo-btn"));
 if (modeFriendBtn && modeCpuBtn) {
     modeFriendBtn.addEventListener("click", () => setMode(false));
     modeCpuBtn.addEventListener("click", () => setMode(true));
 }
-function setMode(cpu) {
+eloButtons.forEach((button) => {
+    button.addEventListener("click", () => setMode(true, Number(button.dataset.elo)));
+});
+function setMode(cpu, elo) {
     isCPU = cpu;
+    if (cpu && elo) {
+        cpuElo = elo;
+    }
     if (isCPU) {
         modeFriendBtn.style.opacity = "0.65";
         modeCpuBtn.style.opacity = "1";
+        if (eloSelect) eloSelect.style.display = "flex";
+        eloButtons.forEach((button) => {
+            button.classList.toggle("active", Number(button.dataset.elo) === cpuElo);
+        });
     } else {
         modeFriendBtn.style.opacity = "1";
         modeCpuBtn.style.opacity = "0.65";
+        if (eloSelect) eloSelect.style.display = "none";
     }
     resetGame();
-    const sel = document.getElementById("opponent-select");
-    if (sel) sel.style.display = "none";
 }
 
 render();
@@ -105,19 +131,46 @@ function createPiece(type, color) {
 function resetGame() {
     undoStack.length = 0;
     state = createInitialState();
+    hideHintModal();
     render();
 }
 
-function undoMove() {
-    if (!undoStack.length) {
-        state.message = "No move to undo yet.";
+function showBestMoveHint() {
+    if (isCPU === null || state.result || state.pendingPromotion) {
+        return;
+    }
+    if (isCPU && state.currentPlayer === "black") {
+        return;
+    }
+
+    state.selected = null;
+    state.legalMoves = [];
+
+    const descriptions = getBestMoveHintDescriptions(state, state.currentPlayer);
+    if (!descriptions.length) {
+        state.message = "No legal moves available.";
         render();
         return;
     }
 
-    state = undoStack.pop();
-    state.message = "Undid the previous move.";
+    const joined = descriptions.join(" or ");
+    state.message = `Best ${descriptions.length === 1 ? "move" : "moves"}: ${joined}`;
+
+    if (elements.hintModal) {
+        elements.hintTitle.textContent = descriptions.length === 1 ? "Best Move" : "Best Moves";
+        elements.hintText.textContent = joined;
+        elements.hintModal.classList.remove("hidden");
+        elements.hintModal.setAttribute("aria-hidden", "false");
+    }
     render();
+}
+
+function hideHintModal() {
+    if (!elements.hintModal) {
+        return;
+    }
+    elements.hintModal.classList.add("hidden");
+    elements.hintModal.setAttribute("aria-hidden", "true");
 }
 
 function render() {
@@ -181,7 +234,11 @@ function renderStatus() {
     } else {
         elements.statusText.textContent = state.message;
     }
-    elements.undoBtn.disabled = undoStack.length === 0 || Boolean(state.pendingPromotion);
+    elements.hintBtn.disabled =
+        isCPU === null ||
+        Boolean(state.result) ||
+        Boolean(state.pendingPromotion) ||
+        (isCPU && state.currentPlayer === "black");
 }
 
 function renderCaptured() {
@@ -212,8 +269,28 @@ function renderMoveHistory() {
     elements.moveList.innerHTML = "";
 
     state.history.forEach((entry) => {
+        const notation = typeof entry === "string" ? entry : entry.notation;
+        const rating = typeof entry === "string" ? null : entry.rating;
         const item = document.createElement("li");
-        item.textContent = entry;
+
+        const moveLabel = document.createElement("span");
+        moveLabel.className = "move-notation";
+        moveLabel.textContent = notation;
+        item.appendChild(moveLabel);
+
+        if (rating) {
+            const badge = document.createElement("span");
+            badge.className = `move-rating rating-${rating.key}`;
+            badge.title = `${rating.label}: ${rating.description}`;
+
+            const icon = document.createElement("img");
+            icon.src = RATING_IMAGES[rating.key] || "";
+            icon.alt = rating.label;
+            icon.className = "move-rating-icon";
+            badge.appendChild(icon);
+            item.appendChild(badge);
+        }
+
         elements.moveList.appendChild(item);
     });
 
@@ -307,6 +384,7 @@ function handleSquareClick(row, col) {
 }
 
 function commitMove(move) {
+    hideHintModal();
     undoStack.push(cloneState(state));
     applyMove(state, move, { simulation: false });
 
@@ -320,29 +398,31 @@ function commitMove(move) {
             col: move.toCol,
             color: movedPiece.color,
             notationBase: move.notationBase,
-            checkSuffix: move.checkSuffix
+            checkSuffix: move.checkSuffix,
+            move
         };
         state.message = `${capitalize(movedPiece.color)} pawn reached the last rank. Choose a promotion piece.`;
         render();
         return;
     }
 
-    finalizeTurn(move.notationBase + move.checkSuffix);
+    finalizeTurn(move.notationBase + move.checkSuffix, move);
 }
 
 function completePromotion(type) {
-    const { row, col, color, notationBase, checkSuffix } = state.pendingPromotion;
+    const { row, col, color, notationBase, checkSuffix, move } = state.pendingPromotion;
     state.board[row][col] = {
         type,
         color,
         hasMoved: true
     };
     state.pendingPromotion = null;
-    finalizeTurn(`${notationBase}=${notationLetter(type)}${checkSuffix}`);
+    finalizeTurn(`${notationBase}=${notationLetter(type)}${checkSuffix}`, move);
 }
 
-function finalizeTurn(notation) {
-    state.history.push(notation);
+function finalizeTurn(notation, move) {
+    const rating = classifyMove(notation, move, state.currentPlayer);
+    state.history.push({ notation, rating });
     state.currentPlayer = state.currentPlayer === "white" ? "black" : "white";
 
     const availableMoves = getAllLegalMoves(state, state.currentPlayer);
@@ -379,66 +459,654 @@ function finalizeTurn(notation) {
     render();
 }
 
+const PIECE_VALUES = {
+    pawn: 100,
+    knight: 320,
+    bishop: 330,
+    rook: 500,
+    queen: 900,
+    king: 20000
+};
+
 function makeCpuMove() {
     if (!isCPU || state.currentPlayer !== "black" || state.result || state.pendingPromotion) return;
 
     const allMoves = getAllLegalMoves(state, "black");
     if (allMoves.length === 0) return;
 
-    // Score each move — favour weak, non-threatening moves so beginners can easily win
-    const scored = allMoves.map(function(move) {
-        var piece = state.board[move.fromRow][move.fromCol];
-        var score = 0;
+    const chosen = chooseCpuMove(allMoves);
 
-        // Prefer moving pawns (weakest pieces)
-        if (piece.type === "pawn") {
-            score += 50;
-        } else if (piece.type === "king") {
-            score -= 10; // Slightly avoid moving the king
-        } else {
-            score += 20; // Other pieces are OK but not as good as pawns
-        }
-
-        // Avoid captures — let the player keep their pieces
-        if (move.capture) {
-            score -= 100;
-        }
-
-        // Avoid checks — don't alert the player
-        if (move.checkSuffix === "+" || move.checkSuffix === "#") {
-            score -= 80;
-        }
-
-        // Avoid castling — keep the king exposed
-        if (move.castle) {
-            score -= 60;
-        }
-
-        // Add randomness so it's not fully predictable
-        score += Math.random() * 30;
-
-        return { move: move, score: score };
-    });
-
-    // Sort by score descending (highest = worst move for CPU)
-    scored.sort(function(a, b) { return b.score - a.score; });
-
-    // Pick from the top 3 worst moves (adds variety)
-    var topMoves = scored.slice(0, Math.min(3, scored.length));
-    var chosen = topMoves[Math.floor(Math.random() * topMoves.length)].move;
-
-    // Simulate selection
     state.selected = { row: chosen.fromRow, col: chosen.fromCol };
     state.legalMoves = getLegalMovesForPiece(state, chosen.fromRow, chosen.fromCol);
     state.message = "CPU is thinking...";
 
-    // Commit the move
-    var moveToCommit = state.legalMoves.find(
-        function(m) { return m.toRow === chosen.toRow && m.toCol === chosen.toCol; }
+    const moveToCommit = state.legalMoves.find(
+        (m) => m.toRow === chosen.toRow && m.toCol === chosen.toCol
     );
     if (moveToCommit) {
         commitMove(moveToCommit);
+        if (state.pendingPromotion && state.pendingPromotion.color === "black") {
+            completePromotion("queen");
+        }
     }
+}
+
+const CPU_LEVELS = {
+    200: { blunderChance: 0.4, noise: 50, shortlist: 3, searchDepth: 0, captureWeight: 0.9, hangWeight: 0.9 },
+    600: { blunderChance: 0.15, noise: 30, shortlist: 2, searchDepth: 0, captureWeight: 1, hangWeight: 1 },
+    1000: { blunderChance: 0.04, noise: 20, shortlist: 1, searchDepth: 1, captureWeight: 1, hangWeight: 1 },
+    1400: { blunderChance: 0, noise: 0, shortlist: 1, searchDepth: 2, captureWeight: 1, hangWeight: 1 }
+};
+
+function chooseCpuMove(moves) {
+    const level = CPU_LEVELS[cpuElo] || CPU_LEVELS[200];
+    const blundering = Math.random() < level.blunderChance;
+
+    searchNodes = 0;
+
+    if (level.searchDepth >= 2 && !blundering) {
+        return chooseSearchCpuMove(moves, level);
+    }
+
+    const scored = moves.map((move) => ({
+        move,
+        score: scoreCpuMove(move, level, blundering) + Math.random() * level.noise
+    }));
+
+    scored.sort((a, b) => b.score - a.score);
+
+    const shortlist = scored.slice(0, Math.min(level.shortlist, scored.length));
+    return shortlist[Math.floor(Math.random() * shortlist.length)].move;
+}
+
+function chooseSearchCpuMove(moves, level) {
+    const ordered = moves.slice().sort((a, b) => getMoveOrderScore(b, state) - getMoveOrderScore(a, state));
+    let bestScore = -Infinity;
+    let bestMoves = [];
+
+    for (const move of ordered) {
+        const simulated = cloneForSearch(state);
+        applyMove(simulated, move, { simulation: true, promotionType: "queen" });
+        simulated.currentPlayer = "white";
+        const score = -searchPosition(simulated, level.searchDepth, -Infinity, -bestScore, "white");
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMoves = [move];
+        } else if (score === bestScore) {
+            bestMoves.push(move);
+        }
+    }
+
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
+function getMoveOrderScore(move, currentState = state) {
+    if (move.capture) {
+        return 1000 + getCapturedValue(move, currentState);
+    }
+    if (move.castle) {
+        return 900;
+    }
+    return 0;
+}
+
+function scoreCpuMove(move, level, blundering) {
+    if (level.searchDepth > 0 && !blundering) {
+        const simulated = cloneForSearch(state);
+        applyMove(simulated, move, { simulation: true, promotionType: "queen" });
+        simulated.currentPlayer = "white";
+        return -searchPosition(simulated, level.searchDepth, -Infinity, Infinity, "white");
+    }
+
+    const piece = state.board[move.fromRow][move.fromCol];
+    let score = scorePiecePlacement(move, piece);
+
+    if (blundering) {
+        // Even while distracted it will grab material every so often.
+        if (move.capture && Math.random() < 0.35) {
+            score += getCapturedValue(move) * 0.5;
+        }
+        return score;
+    }
+
+    if (move.capture) {
+        score += getCapturedValue(move) * level.captureWeight;
+    }
+
+    score -= getOpponentBestCaptureValue(move) * level.hangWeight;
+
+    return score;
+}
+
+function searchPosition(currentState, depth, alpha, beta, color) {
+    if (depth === 0 || searchNodes >= SEARCH_NODE_BUDGET) {
+        return evaluatePosition(currentState, color);
+    }
+
+    searchNodes += 1;
+    const moves = getAllLegalMoves(currentState, color);
+    if (!moves.length) {
+        return isKingInCheck(currentState, color) ? -100000 - depth : 0;
+    }
+
+    moves.sort((a, b) => Number(b.capture) - Number(a.capture));
+
+    const nextColor = color === "white" ? "black" : "white";
+    let best = -Infinity;
+
+    for (const move of moves) {
+        const nextState = cloneForSearch(currentState);
+        applyMove(nextState, move, { simulation: true, promotionType: "queen" });
+        nextState.currentPlayer = nextColor;
+        const score = -searchPosition(nextState, depth - 1, -beta, -alpha, nextColor);
+        if (score > best) {
+            best = score;
+        }
+        if (best > alpha) {
+            alpha = best;
+        }
+        if (alpha >= beta) {
+            break;
+        }
+    }
+
+    return best;
+}
+
+function evaluatePosition(currentState, color) {
+    let score = 0;
+
+    for (let row = 0; row < 8; row += 1) {
+        for (let col = 0; col < 8; col += 1) {
+            const piece = currentState.board[row][col];
+            if (!piece) {
+                continue;
+            }
+
+            const value = PIECE_VALUES[piece.type] + getPiecePlacementValue(piece, row, col);
+            score += piece.color === color ? value : -value;
+        }
+    }
+
+    return score;
+}
+
+function getPiecePlacementValue(piece, row, col) {
+    const centerDistance = Math.abs(3.5 - row) + Math.abs(3.5 - col);
+
+    switch (piece.type) {
+        case "pawn":
+            return (6 - centerDistance) * 3 + (piece.color === "black" ? row : 7 - row) * 4;
+        case "knight":
+        case "bishop":
+            return (6 - centerDistance) * 3;
+        case "rook":
+        case "queen":
+            return (6 - centerDistance) * 1;
+        case "king":
+            return -(6 - centerDistance) * 2;
+        default:
+            return 0;
+    }
+}
+
+const MATE_SCORE = 90000;
+const ANALYSIS_DEPTH = 2;
+const SEARCH_NODE_BUDGET = 1500;
+let searchNodes = 0;
+
+const RATING_INFO = {
+    brilliant: { key: "brilliant", label: "Brilliant", description: "A winning sacrifice that is also the best move." },
+    great: { key: "great", label: "Great", description: "A critical move that is clearly the best." },
+    tricky: { key: "tricky", label: "Tricky", description: "A tricky move that is hard for the opponent to answer." },
+    best: { key: "best", label: "Best", description: "The best move in the position." },
+    excellent: { key: "excellent", label: "Excellent", description: "Nearly as good as the best move." },
+    good: { key: "good", label: "Good", description: "A solid move." },
+    book: { key: "book", label: "Book", description: "A known opening theory move." },
+    missedWin: { key: "missedWin", label: "Missed Win", description: "A forced win or checkmate was available and was missed." },
+    forced: { key: "forced", label: "Forced", description: "The only legal move in the position." },
+    inaccuracy: { key: "inaccuracy", label: "Inaccuracy", description: "A slightly imprecise move." },
+    mistake: { key: "mistake", label: "Mistake", description: "A weak move that loses ground." },
+    miss: { key: "miss", label: "Miss", description: "A missed chance to win material." },
+    blunder: { key: "blunder", label: "Blunder", description: "A serious error." }
+};
+
+const RATING_IMAGES = {
+    brilliant: "images/ratings/brilliant.png",
+    great: "images/ratings/great.png",
+    tricky: "images/ratings/tricky.png",
+    best: "images/ratings/best.png",
+    excellent: "images/ratings/excellent.png",
+    good: "images/ratings/good.png",
+    book: "images/ratings/book.png",
+    missedWin: "images/ratings/missed-win.png",
+    forced: "images/ratings/forced.png",
+    inaccuracy: "images/ratings/inaccuracy.png",
+    mistake: "images/ratings/mistake.png",
+    miss: "images/ratings/miss.png",
+    blunder: "images/ratings/blunder.png"
+};
+
+const OPENING_BOOK_LINES = [
+    ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7"],
+    ["e4", "e5", "Nf3", "Nc6", "Bb5", "Nf6", "O-O", "Nxe4"],
+    ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d4", "exd4"],
+    ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "d3", "Bc5"],
+    ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Nf6", "Nc3", "Bb4"],
+    ["e4", "e5", "Nf3", "Nc6", "Nc3", "Nf6", "Bb5", "Bb4"],
+    ["e4", "e5", "Nf3", "Nf6", "Nxe5", "d6", "Nf3", "Nxe4"],
+    ["e4", "e5", "Nf3", "d6", "d4", "exd4"],
+    ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4"],
+    ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qf3", "d6"],
+    ["e4", "e5", "f4", "exf4", "Nf3", "g5", "h4", "g4"],
+    ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6"],
+    ["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "e5"],
+    ["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "Nc6"],
+    ["e4", "c5", "Nc3", "Nc6", "g3", "g6", "Bg2", "Bg7"],
+    ["e4", "e6", "d4", "d5", "Nc3", "Nf6", "e5", "Nfd7"],
+    ["e4", "e6", "d4", "d5", "exd5", "exd5", "Nf3", "Nf6"],
+    ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5"],
+    ["e4", "c6", "d4", "d5", "e5", "Bf5", "Nf3", "e6"],
+    ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6"],
+    ["e4", "Nf6", "e5", "Nd5", "d4", "d6", "Nf3", "Bg4"],
+    ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Nf3", "Bg7"],
+    ["e4", "g6", "d4", "Bg7", "Nc3", "d6", "Nf3", "Nf6"],
+    ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7"],
+    ["d4", "d5", "c4", "e6", "Nf3", "Nf6", "Nc3", "Be7"],
+    ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4"],
+    ["d4", "d5", "c4", "dxc4", "Nf3", "Nf6", "e3", "e6"],
+    ["d4", "d5", "c4", "Nf6", "cxd5", "Nxd5", "Nf3", "Nc6"],
+    ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O"],
+    ["d4", "Nf6", "c4", "e6", "Nf3", "b6", "g3", "Bb7"],
+    ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6"],
+    ["d4", "f5", "g3", "Nf6", "Bg2", "g6", "Nf3", "Bg7"],
+    ["d4", "d5", "Nf3", "Nf6", "e3", "e6", "Bd3", "c5"],
+    ["Nf3", "d5", "g3", "Nf6", "Bg2", "g6", "O-O", "Bg7"],
+    ["Nf3", "Nf6", "c4", "e6", "Nc3", "d5", "d4", "Be7"],
+    ["c4", "e5", "Nc3", "Nf6", "g3", "d5", "cxd5", "Nxd5"],
+    ["c4", "c5", "Nf3", "Nf6", "d4", "cxd4", "Nxd4", "e6"],
+    ["g3", "d5", "Bg2", "Nf6", "Nf3", "e6"]
+];
+
+function classifyMove(notation, move, moverColor) {
+    const beforeState = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (!beforeState || !move) {
+        return RATING_INFO.good;
+    }
+
+    if (isBookMove(state.history, notation)) {
+        return RATING_INFO.book;
+    }
+
+    if (getAllLegalMoves(beforeState, moverColor).length === 1) {
+        return RATING_INFO.forced;
+    }
+
+    const opponentColor = moverColor === "white" ? "black" : "white";
+    searchNodes = 0;
+    const bestScore = getBestMoveScore(beforeState, moverColor, ANALYSIS_DEPTH);
+    const playedScore = -searchPosition(state, ANALYSIS_DEPTH, -Infinity, Infinity, opponentColor);
+    const loss = getEvalLoss(bestScore, playedScore);
+
+    if (bestScore >= MATE_SCORE && playedScore < MATE_SCORE) {
+        return playedScore <= -200 ? RATING_INFO.blunder : RATING_INFO.missedWin;
+    }
+
+    if (loss <= 15) {
+        const promotion = isPromotionMove(beforeState, move);
+        const sacrifice = getSacrificeInfo(beforeState, move, opponentColor);
+        const staticBefore = evaluatePosition(beforeState, moverColor);
+
+        if (!promotion && sacrifice.offers >= 200 && sacrifice.canCaptureGain >= 200 && playedScore >= -50) {
+            return RATING_INFO.brilliant;
+        }
+
+        if (
+            !promotion &&
+            ((sacrifice.offers >= 100 && sacrifice.canCaptureGain >= 100 && playedScore >= -100) ||
+                (playedScore >= 200 && playedScore - staticBefore >= 200))
+        ) {
+            return RATING_INFO.great;
+        }
+
+        return RATING_INFO.best;
+    }
+
+    if (bestScore >= 300 && playedScore < 150 && loss >= 150) {
+        return playedScore <= -200 ? RATING_INFO.blunder : RATING_INFO.miss;
+    }
+
+    if (loss <= 180 && isTrickyMove(beforeState, move, opponentColor)) {
+        return RATING_INFO.tricky;
+    }
+
+    if (loss <= 40) {
+        return RATING_INFO.excellent;
+    }
+    if (loss <= 90) {
+        return RATING_INFO.good;
+    }
+    if (loss <= 180) {
+        return RATING_INFO.inaccuracy;
+    }
+    if (loss <= 350) {
+        return RATING_INFO.mistake;
+    }
+    return RATING_INFO.blunder;
+}
+
+function getEvalLoss(bestScore, playedScore) {
+    if (bestScore >= MATE_SCORE) {
+        return playedScore >= MATE_SCORE ? 0 : 2000;
+    }
+    if (bestScore <= -MATE_SCORE) {
+        return 0;
+    }
+    if (playedScore <= -MATE_SCORE) {
+        return 2000;
+    }
+    if (playedScore >= MATE_SCORE) {
+        return 0;
+    }
+    return Math.max(0, bestScore - playedScore);
+}
+
+function getBestMoveScore(currentState, color, depth) {
+    const moves = getAllLegalMoves(currentState, color);
+    if (!moves.length) {
+        return isKingInCheck(currentState, color) ? -100000 : 0;
+    }
+
+    const ordered = moves.slice().sort((a, b) => getMoveOrderScore(b, currentState) - getMoveOrderScore(a, currentState));
+    const nextColor = color === "white" ? "black" : "white";
+    let best = -Infinity;
+
+    for (const move of ordered) {
+        const nextState = cloneForSearch(currentState);
+        applyMove(nextState, move, { simulation: true, promotionType: "queen" });
+        nextState.currentPlayer = nextColor;
+        const score = -searchPosition(nextState, depth, -Infinity, -best, nextColor);
+        if (score > best) {
+            best = score;
+        }
+    }
+
+    return best;
+}
+
+function getBestMoveHintDescriptions(currentState, color) {
+    const moves = getAllLegalMoves(currentState, color);
+    if (!moves.length) {
+        return [];
+    }
+
+    const depth = ANALYSIS_DEPTH;
+    const tolerance = 5;
+    const nextColor = color === "white" ? "black" : "white";
+
+    searchNodes = 0;
+    const bestScore = getBestMoveScore(currentState, color, depth);
+    const threshold = bestScore - tolerance;
+
+    searchNodes = 0;
+    const bestMoves = [];
+    for (const move of moves) {
+        const nextState = cloneForSearch(currentState);
+        applyMove(nextState, move, { simulation: true, promotionType: "queen" });
+        nextState.currentPlayer = nextColor;
+        const opponentScore = searchPosition(nextState, depth, -Infinity, -threshold, nextColor);
+        // Strict: values equal to the cutoff are only fail-high bounds, not real matches.
+        if (-opponentScore > threshold) {
+            bestMoves.push(move);
+        }
+    }
+
+    if (!bestMoves.length) {
+        return [];
+    }
+
+    bestMoves.sort((a, b) => {
+        const orderDiff = getMoveOrderScore(b, currentState) - getMoveOrderScore(a, currentState);
+        if (orderDiff !== 0) {
+            return orderDiff;
+        }
+        const aPiece = currentState.board[a.fromRow][a.fromCol];
+        const bPiece = currentState.board[b.fromRow][b.fromCol];
+        return scorePiecePlacement(b, bPiece) - scorePiecePlacement(a, aPiece);
+    });
+
+    return bestMoves.slice(0, 3).map((move) => describeHintMove(currentState, move));
+}
+
+function describeHintMove(currentState, move) {
+    const piece = currentState.board[move.fromRow][move.fromCol];
+    if (!piece) {
+        return "";
+    }
+
+    if (move.castle === "king") {
+        return "Castle kingside (O-O)";
+    }
+    if (move.castle === "queen") {
+        return "Castle queenside (O-O-O)";
+    }
+
+    const destination = `${FILES[move.toCol]}${8 - move.toRow}`;
+    const captured = move.enPassant
+        ? currentState.board[move.capturedRow][move.capturedCol]
+        : currentState.board[move.toRow][move.toCol];
+    const opponentColor = piece.color === "white" ? "black" : "white";
+
+    let description;
+    if (move.enPassant) {
+        description = `Pawn takes en passant on ${destination}`;
+    } else if (piece.type === "pawn") {
+        description = captured
+            ? `Pawn takes ${PIECE_NAMES[captured.type].toLowerCase()} on ${destination}`
+            : `Pawn to ${destination}`;
+        if (move.toRow === 0 || move.toRow === 7) {
+            description += ", promotes to a Queen";
+        }
+    } else if (captured) {
+        description = `${PIECE_NAMES[piece.type]} takes ${PIECE_NAMES[captured.type].toLowerCase()} on ${destination}`;
+    } else {
+        description = `${PIECE_NAMES[piece.type]} to ${destination}`;
+    }
+
+    const nextState = cloneForSearch(currentState);
+    applyMove(nextState, move, { simulation: true, promotionType: "queen" });
+    if (isKingInCheck(nextState, opponentColor)) {
+        description += getAllLegalMoves(nextState, opponentColor).length ? " (check)" : " (checkmate!)";
+    }
+
+    return description;
+}
+
+function isPromotionMove(beforeState, move) {
+    const movedBefore = beforeState.board[move.fromRow][move.fromCol];
+    return Boolean(movedBefore && movedBefore.type === "pawn" && (move.toRow === 0 || move.toRow === 7));
+}
+
+function isTrickyMove(beforeState, move, opponentColor) {
+    if (isPromotionMove(beforeState, move)) {
+        return false;
+    }
+
+    const sacrifice = getSacrificeInfo(beforeState, move, opponentColor);
+    if (sacrifice.offers >= 100 && sacrifice.canCaptureGain >= 100) {
+        return true;
+    }
+
+    const targets = new Set();
+    getPseudoMoves(state, move.toRow, move.toCol, false).forEach((attack) => {
+        const target = attack.enPassant
+            ? state.board[attack.capturedRow][attack.capturedCol]
+            : state.board[attack.toRow][attack.toCol];
+        if (target && target.color === opponentColor && PIECE_VALUES[target.type] >= 300) {
+            targets.add(attack.toRow * 8 + attack.toCol);
+        }
+    });
+    if (targets.size >= 2) {
+        return true;
+    }
+
+    // A forcing check that leaves the opponent very few replies is also tricky.
+    if (isKingInCheck(state, opponentColor)) {
+        return getAllLegalMoves(state, opponentColor).length <= 2;
+    }
+
+    return false;
+}
+
+function getSacrificeInfo(beforeState, move, opponentColor) {
+    const movedPiece = state.board[move.toRow][move.toCol];
+    if (!movedPiece) {
+        return { offers: 0, canCaptureGain: 0 };
+    }
+
+    return {
+        offers: PIECE_VALUES[movedPiece.type] - getCapturedValue(move, beforeState),
+        canCaptureGain: getCaptureGainOnSquare(state, move.toRow, move.toCol, opponentColor)
+    };
+}
+
+function getCaptureGainOnSquare(currentState, row, col, byColor) {
+    const victim = currentState.board[row][col];
+    if (!victim || victim.color === byColor) {
+        return 0;
+    }
+
+    let bestGain = 0;
+
+    for (let boardRow = 0; boardRow < 8; boardRow += 1) {
+        for (let boardCol = 0; boardCol < 8; boardCol += 1) {
+            const attacker = currentState.board[boardRow][boardCol];
+            if (!attacker || attacker.color !== byColor) {
+                continue;
+            }
+
+            const attacks = getPseudoMoves(currentState, boardRow, boardCol, false);
+            const canCapture = attacks.some((attack) =>
+                attack.capture && !attack.enPassant && attack.toRow === row && attack.toCol === col
+            );
+            if (!canCapture) {
+                continue;
+            }
+
+            const defended = isSquareAttacked(currentState, row, col, victim.color);
+            const gain = defended ? PIECE_VALUES[victim.type] - PIECE_VALUES[attacker.type] : PIECE_VALUES[victim.type];
+            if (gain > bestGain) {
+                bestGain = gain;
+            }
+        }
+    }
+
+    return bestGain;
+}
+
+function normalizeMoveNotation(notation) {
+    return notation
+        .replace(/^([KQRBN])-(?=[a-h])/, "$1")
+        .replace(/[+#]/g, "")
+        .split("=")[0];
+}
+
+function isBookMove(historyEntries, notation) {
+    const played = historyEntries
+        .map((entry) => normalizeMoveNotation(typeof entry === "string" ? entry : entry.notation))
+        .concat(normalizeMoveNotation(notation));
+
+    if (played.length > 12) {
+        return false;
+    }
+
+    return OPENING_BOOK_LINES.some((line) =>
+        played.every((move, index) => line[index] === move)
+    );
+}
+
+function scorePiecePlacement(move, piece) {
+    if (move.castle) {
+        return 25;
+    }
+
+    const centerDistance = Math.abs(3.5 - move.toRow) + Math.abs(3.5 - move.toCol);
+    let score = 0;
+
+    switch (piece.type) {
+        case "pawn":
+            score += (6 - centerDistance) * 4;
+            score += (move.toRow - move.fromRow) * 5;
+            break;
+        case "knight":
+        case "bishop":
+            if (!piece.hasMoved) {
+                score += 15;
+            }
+            score += (6 - centerDistance) * 3;
+            break;
+        case "rook":
+        case "queen":
+            if (!piece.hasMoved) {
+                score -= 15;
+            }
+            score += (6 - centerDistance) * 1;
+            break;
+        case "king":
+            score -= 10;
+            break;
+    }
+
+    return score;
+}
+
+function getCapturedValue(move, currentState = state) {
+    const captured = move.enPassant
+        ? currentState.board[move.capturedRow][move.capturedCol]
+        : currentState.board[move.toRow][move.toCol];
+    return captured ? PIECE_VALUES[captured.type] : 0;
+}
+
+function getOpponentBestCaptureValue(move) {
+    const simulated = cloneForSearch(state);
+    applyMove(simulated, move, { simulation: true, promotionType: "queen" });
+    simulated.currentPlayer = "white";
+
+    let bestGain = 0;
+
+    for (let row = 0; row < 8; row += 1) {
+        for (let col = 0; col < 8; col += 1) {
+            const attacker = simulated.board[row][col];
+            if (!attacker || attacker.color !== "white") {
+                continue;
+            }
+
+            const attacks = getPseudoMoves(simulated, row, col, false);
+            attacks.forEach((attack) => {
+                if (!attack.capture) {
+                    return;
+                }
+
+                const victim = attack.enPassant
+                    ? simulated.board[attack.capturedRow][attack.capturedCol]
+                    : simulated.board[attack.toRow][attack.toCol];
+                if (!victim) {
+                    return;
+                }
+
+                const victimValue = PIECE_VALUES[victim.type];
+                const defended = isSquareAttacked(simulated, attack.toRow, attack.toCol, "black");
+                const gain = defended ? victimValue - PIECE_VALUES[attacker.type] : victimValue;
+
+                if (gain > bestGain) {
+                    bestGain = gain;
+                }
+            });
+        }
+    }
+
+    return bestGain;
 }
 
 function getStatusPillText() {
@@ -463,7 +1131,7 @@ function getLegalMovesForPiece(currentState, row, col) {
 
     return pseudoMoves
         .filter((move) => {
-            const simulated = cloneState(currentState);
+            const simulated = cloneForSearch(currentState);
             applyMove(simulated, move, { simulation: true, promotionType: "queen" });
             return !isKingInCheck(simulated, piece.color);
         })
@@ -482,7 +1150,7 @@ function getAllLegalMoves(currentState, color) {
 
             const pseudoMoves = getPseudoMoves(currentState, row, col, false);
             pseudoMoves.forEach((move) => {
-                const simulated = cloneState(currentState);
+                const simulated = cloneForSearch(currentState);
                 applyMove(simulated, move, { simulation: true, promotionType: "queen" });
                 if (!isKingInCheck(simulated, color)) {
                     moves.push(move);
@@ -761,7 +1429,7 @@ function applyMove(currentState, move, options) {
 
 function enrichMoveNotation(currentState, move, piece) {
     const notationBase = getNotationBase(move, piece);
-    const simulated = cloneState(currentState);
+    const simulated = cloneForSearch(currentState);
     applyMove(simulated, move, { simulation: true, promotionType: "queen" });
     simulated.currentPlayer = piece.color === "white" ? "black" : "white";
     const opponentColor = simulated.currentPlayer;
@@ -901,6 +1569,22 @@ function describeSquare(row, col, piece) {
     return `${capitalize(piece.color)} ${PIECE_NAMES[piece.type]} on ${coordinate}`;
 }
 
+function cloneForSearch(currentState) {
+    return {
+        board: currentState.board.map((row) => row.map((piece) => (piece ? { ...piece } : null))),
+        currentPlayer: currentState.currentPlayer,
+        selected: null,
+        legalMoves: [],
+        pendingPromotion: null,
+        enPassant: currentState.enPassant ? { ...currentState.enPassant } : null,
+        history: [],
+        capturedByWhite: [],
+        capturedByBlack: [],
+        result: null,
+        message: ""
+    };
+}
+
 function cloneState(currentState) {
     return {
         board: currentState.board.map((row) => row.map((piece) => piece ? { ...piece } : null)),
@@ -909,7 +1593,7 @@ function cloneState(currentState) {
         legalMoves: currentState.legalMoves.map((move) => ({ ...move })),
         pendingPromotion: currentState.pendingPromotion ? { ...currentState.pendingPromotion } : null,
         enPassant: currentState.enPassant ? { ...currentState.enPassant } : null,
-        history: [...currentState.history],
+        history: currentState.history.map((entry) => (typeof entry === "string" ? entry : { ...entry })),
         capturedByWhite: currentState.capturedByWhite.map((piece) => ({ ...piece })),
         capturedByBlack: currentState.capturedByBlack.map((piece) => ({ ...piece })),
         result: currentState.result ? { ...currentState.result } : null,
