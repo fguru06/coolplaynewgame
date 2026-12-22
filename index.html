@@ -43,26 +43,27 @@
         <script src="offline-sync.js"></script>
         <script>
         // ── Firebase Auth ──
-        if (window.location.protocol === 'file:') {
-            document.getElementById('googleSignInBtn').addEventListener('click', function() {
-                document.getElementById('authStatus').textContent = 'Sign-in Error';
-                document.getElementById('authStatus').style.color = '#f87171';
-            });
-        } else {
-            const firebaseConfig = {
-                apiKey: "AIzaSyAsGGlwn38cZwq2jjTtgTP0pgW_wzB8R7s",
-                authDomain: "games-55555.firebaseapp.com",
-                projectId: "games-55555",
-                storageBucket: "games-55555.firebasestorage.app",
-                messagingSenderId: "977098217661",
-                appId: "1:977098217661:web:4b34866410be906fafbfd4",
-                measurementId: "G-RG01KQXM5L"
-            };
-            firebase.initializeApp(firebaseConfig);
-            const auth = firebase.auth();
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.location.protocol === 'file:') {
+                document.getElementById('googleSignInBtn').addEventListener('click', function() {
+                    document.getElementById('authStatus').textContent = 'Sign-in Error';
+                    document.getElementById('authStatus').style.color = '#f87171';
+                });
+            } else {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyAsGGlwn38cZwq2jjTtgTP0pgW_wzB8R7s",
+                    authDomain: "games-55555.firebaseapp.com",
+                    projectId: "games-55555",
+                    storageBucket: "games-55555.firebasestorage.app",
+                    messagingSenderId: "977098217661",
+                    appId: "1:977098217661:web:4b34866410be906fafbfd4",
+                    measurementId: "G-RG01KQXM5L"
+                };
+                firebase.initializeApp(firebaseConfig);
+                const auth = firebase.auth();
 
-            const googleSignInBtn = document.getElementById('googleSignInBtn');
-            const authStatusEl = document.getElementById('authStatus');
+                const googleSignInBtn = document.getElementById('googleSignInBtn');
+                const authStatusEl = document.getElementById('authStatus');
 
 
             // Handle redirect result (in case popup fails and we fall back to redirect)
@@ -113,7 +114,8 @@
                     localStorage.removeItem('coolplay_user');
                 }
             });
-        }
+            }
+        });
 
         // ── App bootstrap ──
         const offlineSync = window.CoolplayOffline;
@@ -355,7 +357,7 @@
         </section>
 
         <footer class="site-footer">
-            <small>• Built by Coolplay • v.3.42</small>
+            <small>• Built by Musa H • v.3.47</small>
         </footer>
 
     </body>
