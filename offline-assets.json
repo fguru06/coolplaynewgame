@@ -6,6 +6,7 @@
   "/icon-192.svg",
   "/icon-512.svg",
   "/offline-sync.js",
+  "/account-save.js",
 
   "/drag-game/",
   "/drag-game/index.html",

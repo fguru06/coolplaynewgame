@@ -21,6 +21,59 @@ let goldenClickerCost = 500;
 let cookieStormCount = 0;
 let cookieStormCost = 2500;
 
+const COOKIE_SAVE_KEY = 'cookieClickerSave';
+let suppressCookieSave = true;
+
+function saveCookieState() {
+    if (suppressCookieSave || !window.CoolplaySave) return;
+    window.CoolplaySave.setJson(COOKIE_SAVE_KEY, {
+        score: score,
+        autoClickers: autoClickers,
+        grandmas: grandmas,
+        factories: factories,
+        mines: mines,
+        banks: banks,
+        portals: portals,
+        autoClickerCost: autoClickerCost,
+        grandmaCost: grandmaCost,
+        factoryCost: factoryCost,
+        mineCost: mineCost,
+        bankCost: bankCost,
+        portalCost: portalCost,
+        silverFingerCount: silverFingerCount,
+        silverFingerCost: silverFingerCost,
+        goldenClickerCount: goldenClickerCount,
+        goldenClickerCost: goldenClickerCost,
+        cookieStormCount: cookieStormCount,
+        cookieStormCost: cookieStormCost
+    });
+}
+
+function loadCookieState() {
+    if (!window.CoolplaySave) return;
+    const saved = window.CoolplaySave.getJson(COOKIE_SAVE_KEY, null);
+    if (!saved || typeof saved !== 'object') return;
+    if (typeof saved.score === 'number') score = saved.score;
+    if (typeof saved.autoClickers === 'number') autoClickers = saved.autoClickers;
+    if (typeof saved.grandmas === 'number') grandmas = saved.grandmas;
+    if (typeof saved.factories === 'number') factories = saved.factories;
+    if (typeof saved.mines === 'number') mines = saved.mines;
+    if (typeof saved.banks === 'number') banks = saved.banks;
+    if (typeof saved.portals === 'number') portals = saved.portals;
+    if (typeof saved.autoClickerCost === 'number') autoClickerCost = saved.autoClickerCost;
+    if (typeof saved.grandmaCost === 'number') grandmaCost = saved.grandmaCost;
+    if (typeof saved.factoryCost === 'number') factoryCost = saved.factoryCost;
+    if (typeof saved.mineCost === 'number') mineCost = saved.mineCost;
+    if (typeof saved.bankCost === 'number') bankCost = saved.bankCost;
+    if (typeof saved.portalCost === 'number') portalCost = saved.portalCost;
+    if (typeof saved.silverFingerCount === 'number') silverFingerCount = saved.silverFingerCount;
+    if (typeof saved.silverFingerCost === 'number') silverFingerCost = saved.silverFingerCost;
+    if (typeof saved.goldenClickerCount === 'number') goldenClickerCount = saved.goldenClickerCount;
+    if (typeof saved.goldenClickerCost === 'number') goldenClickerCost = saved.goldenClickerCost;
+    if (typeof saved.cookieStormCount === 'number') cookieStormCount = saved.cookieStormCount;
+    if (typeof saved.cookieStormCost === 'number') cookieStormCost = saved.cookieStormCost;
+}
+
 const scoreEl = document.getElementById('score');
 const cookieEl = document.getElementById('cookie');
 const autoClickerBtn = document.getElementById('autoClickerBtn');
@@ -83,6 +136,7 @@ function updateUI() {
     cookieStormCostEl.textContent = cookieStormCost;
     cookieStormCountEl.textContent = cookieStormCount;
     cookieStormBtn.disabled = score < cookieStormCost;
+    saveCookieState();
 }
 
 function getClickValue() {
@@ -187,4 +241,6 @@ setInterval(() => {
     }
 }, 1000);
 
+loadCookieState();
 updateUI();
+suppressCookieSave = false;

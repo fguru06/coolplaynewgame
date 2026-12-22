@@ -11,6 +11,7 @@
     <!-- Firebase Auth (compat SDK) -->
     <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
     <style>
         /* Small inline safety styles so page looks ok before external CSS loads */
         
@@ -41,16 +42,18 @@
             <p>Choose a game to play. Works on desktop and mobile — show arrow buttons on touch devices.</p>
         </section>
         <script src="offline-sync.js"></script>
+        <script src="account-save.js"></script>
         <script>
         // ── Firebase Auth ──
         document.addEventListener('DOMContentLoaded', function() {
             if (window.location.protocol === 'file:') {
                 document.getElementById('googleSignInBtn').addEventListener('click', function() {
-                    document.getElementById('authStatus').textContent = 'Sign-in Error';
-                    document.getElementById('authStatus').style.color = '#f87171';
+                    var statusEl = document.getElementById('authStatus');
+                    statusEl.textContent = 'Google sign-in needs an http site — run "node server.js" and open http://localhost:3000, or use the uploaded site.';
+                    statusEl.style.color = '#f87171';
                 });
             } else {
-                const firebaseConfig = {
+                const firebaseConfig = window.COOLPLAY_FIREBASE_CONFIG || {
                     apiKey: "AIzaSyAsGGlwn38cZwq2jjTtgTP0pgW_wzB8R7s",
                     authDomain: "games-55555.firebaseapp.com",
                     projectId: "games-55555",
@@ -59,47 +62,69 @@
                     appId: "1:977098217661:web:4b34866410be906fafbfd4",
                     measurementId: "G-RG01KQXM5L"
                 };
-                firebase.initializeApp(firebaseConfig);
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
                 const auth = firebase.auth();
 
                 const googleSignInBtn = document.getElementById('googleSignInBtn');
                 const authStatusEl = document.getElementById('authStatus');
 
-
-            // Handle redirect result (in case popup fails and we fall back to redirect)
-            auth.getRedirectResult().catch(function(error) {
-                console.error('Redirect auth error:', error.code);
-            });
-
-            // ── Handle email link redirect (user clicked link in their email) ──
-            if (auth.isSignInWithEmailLink(window.location.href)) {
-                var email = localStorage.getItem('emailForSignIn');
-                if (!email) {
-                    email = window.prompt('Please enter your email for confirmation:');
+                function showAuthError(message) {
+                    authStatusEl.textContent = message;
+                    authStatusEl.style.color = '#f87171';
                 }
-                if (email) {
-                    auth.signInWithEmailLink(email, window.location.href).then(function() {
-                        localStorage.removeItem('emailForSignIn');
-                    }).catch(function(error) {
-                        authStatusEl.textContent = 'Link sign-in error: ' + error.message;
-                        authStatusEl.style.color = '#f87171';
-                    });
-                }
-            }
 
-            // ── Google sign-in (popup with redirect fallback) ──
-            googleSignInBtn.addEventListener('click', function() {
-                if (auth.currentUser) {
-                    auth.signOut();
-                } else {
+                function describeAuthError(error) {
+                    if (error && error.code === 'auth/unauthorized-domain') {
+                        return 'Sign-in unavailable: add ' + window.location.hostname + ' under Firebase Console → Authentication → Settings → Authorized domains.';
+                    }
+                    return 'Sign-in error: ' + ((error && error.message) || (error && error.code) || 'unknown');
+                }
+
+                // Handle redirect result (in case popup fails and we fall back to redirect)
+                auth.getRedirectResult().catch(function(error) {
+                    console.error('Redirect auth error:', error.code);
+                    showAuthError(describeAuthError(error));
+                });
+
+                // ── Handle email link redirect (user clicked link in their email) ──
+                if (auth.isSignInWithEmailLink(window.location.href)) {
+                    var email = localStorage.getItem('emailForSignIn');
+                    if (!email) {
+                        email = window.prompt('Please enter your email for confirmation:');
+                    }
+                    if (email) {
+                        auth.signInWithEmailLink(email, window.location.href).then(function() {
+                            localStorage.removeItem('emailForSignIn');
+                        }).catch(function(error) {
+                            showAuthError('Link sign-in error: ' + error.message);
+                        });
+                    }
+                }
+
+                // ── Google sign-in (popup with redirect fallback) ──
+                const POPUP_FALLBACK_CODES = ['auth/popup-blocked', 'auth/cancelled-popup-request'];
+
+                googleSignInBtn.addEventListener('click', function() {
+                    if (auth.currentUser) {
+                        auth.signOut();
+                        return;
+                    }
                     var provider = new firebase.auth.GoogleAuthProvider();
                     auth.signInWithPopup(provider).catch(function(error) {
-                        // Popup failed — fall back to redirect
-                        console.warn('Popup failed (' + error.code + '), falling back to redirect');
-                        auth.signInWithRedirect(provider);
+                        if (POPUP_FALLBACK_CODES.indexOf(error.code) !== -1) {
+                            console.warn('Popup failed (' + error.code + '), falling back to redirect');
+                            auth.signInWithRedirect(provider).catch(function(redirectError) {
+                                console.error('Redirect sign-in failed:', redirectError);
+                                showAuthError(describeAuthError(redirectError));
+                            });
+                            return;
+                        }
+                        console.error('Google sign-in failed:', error);
+                        showAuthError(describeAuthError(error));
                     });
-                }
-            });
+                });
 
             // ── Auth state ──
             auth.onAuthStateChanged(function(user) {

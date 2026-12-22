@@ -274,7 +274,8 @@ body.is-ready .site-header {
 .auth-status {
     font-size: 0.85rem;
     color: #a8a8d4;
-    white-space: nowrap;
+    max-width: 420px;
+    overflow-wrap: anywhere;
 }
 
 

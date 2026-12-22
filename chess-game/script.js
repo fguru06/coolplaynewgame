@@ -161,6 +161,7 @@ function resetGame() {
     hidePasswordModal();
     hideHintModal();
     render();
+    saveChessState();
 }
 
 function showPasswordPrompt() {
@@ -472,6 +473,7 @@ function commitMove(move) {
         };
         state.message = `${capitalize(movedPiece.color)} pawn reached the last rank. Choose a promotion piece.`;
         render();
+        saveChessState();
         return;
     }
 
@@ -526,6 +528,7 @@ function finalizeTurn(notation, move) {
     }
 
     render();
+    saveChessState();
 }
 
 const PIECE_VALUES = {
@@ -1677,3 +1680,42 @@ function isInsideBoard(row, col) {
 function capitalize(value) {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
+
+const CHESS_SAVE_KEY = "chessGameSave";
+
+function saveChessState() {
+    if (!window.CoolplaySave) return;
+    try {
+        window.CoolplaySave.setJson(CHESS_SAVE_KEY, {
+            state: cloneState(state),
+            isCPU: isCPU,
+            cpuElo: cpuElo
+        });
+    } catch (error) {
+        console.warn("Could not save chess state:", error);
+    }
+}
+
+(function restoreChessState() {
+    const saved = window.CoolplaySave ? window.CoolplaySave.getJson(CHESS_SAVE_KEY, null) : null;
+    if (!saved || !saved.state || !Array.isArray(saved.state.board) || saved.state.board.length !== 8) return;
+
+    state = Object.assign(createInitialState(), saved.state);
+    if (saved.isCPU === true || saved.isCPU === false) isCPU = saved.isCPU;
+    if (typeof saved.cpuElo === "number") cpuElo = saved.cpuElo;
+
+    if (isCPU !== null) {
+        modeFriendBtn.style.opacity = isCPU ? "0.65" : "1";
+        modeCpuBtn.style.opacity = isCPU ? "1" : "0.65";
+        if (eloSelect) eloSelect.style.display = isCPU ? "flex" : "none";
+        eloButtons.forEach((button) => {
+            button.classList.toggle("active", Number(button.dataset.elo) === cpuElo);
+        });
+    }
+
+    render();
+
+    if (isCPU && state.currentPlayer === "black" && !state.result && !state.pendingPromotion) {
+        setTimeout(() => makeCpuMove(), 500);
+    }
+})();

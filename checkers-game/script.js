@@ -58,7 +58,7 @@ function createInitialBoard() {
     });
 }
 
-function resetGame() {
+function resetGame(save) {
     board = createInitialBoard();
     currentPlayer = "red";
     selectedPiece = null;
@@ -70,6 +70,45 @@ function resetGame() {
         statusMessage.textContent = "Red moves first. Captures are optional.";
     }
     render();
+    if (save !== false) {
+        saveGameState();
+    }
+}
+
+const CHECKERS_SAVE_KEY = "checkersGameSave";
+
+function saveGameState() {
+    if (!window.CoolplaySave) return;
+    window.CoolplaySave.setJson(CHECKERS_SAVE_KEY, {
+        board: board,
+        currentPlayer: currentPlayer,
+        isCPU: isCPU,
+        winner: winner,
+        statusMessage: statusMessage.textContent
+    });
+}
+
+function restoreGameState() {
+    const saved = window.CoolplaySave ? window.CoolplaySave.getJson(CHECKERS_SAVE_KEY, null) : null;
+    if (!saved || !Array.isArray(saved.board) || saved.board.length !== BOARD_SIZE) return false;
+    board = saved.board;
+    currentPlayer = saved.currentPlayer === "black" ? "black" : "red";
+    isCPU = saved.isCPU === true || saved.isCPU === false ? saved.isCPU : null;
+    winner = saved.winner || null;
+    selectedPiece = null;
+    validMoves = [];
+    if (isCPU !== null) {
+        modeFriendBtn.style.opacity = isCPU ? "0.65" : "1";
+        modeCpuBtn.style.opacity = isCPU ? "1" : "0.65";
+        const sel = document.getElementById("opponent-select");
+        if (sel) sel.style.display = "none";
+    }
+    statusMessage.textContent = saved.statusMessage || (winner ? winner + " Wins" : capitalize(currentPlayer) + " to move.");
+    render();
+    if (isCPU && currentPlayer === "black" && !winner) {
+        setTimeout(() => makeCpuMove(), 500);
+    }
+    return true;
 }
 
 function isInsideBoard(row, col) {
@@ -288,6 +327,7 @@ function movePiece(targetMove) {
     const wasPromoted = maybePromote(piece, targetMove.row);
     updateGameStateAfterMove(targetMove.row, targetMove.col, Boolean(targetMove.capture), wasPromoted);
     render();
+    saveGameState();
 
     // If CPU mode and now it's black's turn, trigger CPU move
     if (isCPU && currentPlayer === "black" && !winner) {
@@ -390,4 +430,4 @@ function capitalize(value) {
 
 newGameButton.addEventListener("click", resetGame);
 
-resetGame();
+if (!restoreGameState()) resetGame(false);

@@ -13,13 +13,15 @@
   // ── Storage ──
   function loadData() {
     try {
+      if (window.CoolplaySave) return window.CoolplaySave.getJson(STORAGE_KEY, []) || [];
       const raw = localStorage.getItem(STORAGE_KEY);
       return raw ? JSON.parse(raw) : [];
     } catch { return []; }
   }
 
   function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    if (window.CoolplaySave) window.CoolplaySave.setJson(STORAGE_KEY, data);
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
 
   // ── Render ──

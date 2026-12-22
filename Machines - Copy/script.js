@@ -272,6 +272,16 @@ function checkTiming() {
     }, 1000);
 }
 
+const MACHINES_SAVE_KEY = 'machinesProgress';
+
+function saveMachinesState() {
+    if (!window.CoolplaySave) return;
+    window.CoolplaySave.setJson(MACHINES_SAVE_KEY, {
+        progress: progress,
+        completed: isCompleted
+    });
+}
+
 function addProgress(amount) {
     progress += amount;
     if (progress >= 100) {
@@ -279,6 +289,7 @@ function addProgress(amount) {
         completeMachine();
     }
     updateProgressBar();
+    saveMachinesState();
 }
 
 function updateProgressBar() {
@@ -306,3 +317,15 @@ function completeMachine() {
     homeBtn.style.marginTop = '20px';
     machine.appendChild(homeBtn);
 }
+
+(function restoreMachinesState() {
+    const saved = window.CoolplaySave ? window.CoolplaySave.getJson(MACHINES_SAVE_KEY, null) : null;
+    if (!saved || typeof saved !== 'object') return;
+    if (typeof saved.progress === 'number' && isFinite(saved.progress)) {
+        progress = Math.max(0, Math.min(100, saved.progress));
+        updateProgressBar();
+    }
+    if (saved.completed) {
+        completeMachine();
+    }
+})();

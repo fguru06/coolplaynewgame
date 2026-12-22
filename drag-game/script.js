@@ -13,7 +13,7 @@ var coins = [];
 var coinsImage = new Image();
 coinsImage.src = "images/Coin.png";
 var score = 0;
-var highScore = parseInt(localStorage.getItem('coinsChaosBest')) || 0;
+var highScore = parseInt(window.CoolplaySave ? window.CoolplaySave.get('coinsChaosBest') : localStorage.getItem('coinsChaosBest')) || 0;
 var gameOver = false;
 var isLuigi = false;
 var isPeach = false;
@@ -217,7 +217,8 @@ function updateGameArea() {
 		if (myGamePiece.crashWith(myObstacles[i])) {
 			if (score > highScore) {
 				highScore = score;
-				localStorage.setItem('coinsChaosBest', highScore);
+				if (window.CoolplaySave) window.CoolplaySave.set('coinsChaosBest', String(highScore));
+				else localStorage.setItem('coinsChaosBest', highScore);
 			}
 			myGameArea.stop();
 			gameOver = true;

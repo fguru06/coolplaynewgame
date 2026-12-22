@@ -288,6 +288,16 @@
   const savedListEl = document.getElementById('saved-list');
   const STORAGE_KEY = 'spinit-saved-wheels';
 
+  function readSavedWheels() {
+    if (window.CoolplaySave) return window.CoolplaySave.getJson(STORAGE_KEY, {}) || {};
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+  }
+
+  function writeSavedWheels(saved) {
+    if (window.CoolplaySave) window.CoolplaySave.setJson(STORAGE_KEY, saved);
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  }
+
   // ── Save wheel ──
   var saveOverlay = null;
   var saveInput = null;
@@ -303,9 +313,9 @@
   function doSave(name) {
     name = name.trim();
     if (!name) return;
-    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    var saved = readSavedWheels();
     saved[name] = options.map(function (o) { return { text: o.text, color: o.color }; });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    writeSavedWheels(saved);
     saveOverlay.style.display = 'none';
     renderSavedWheels();
   }
@@ -359,7 +369,7 @@
 
   // ── Load wheel ──
   function loadWheel(name) {
-    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    var saved = readSavedWheels();
     if (!saved[name]) return;
     options = saved[name];
     hideResult();
@@ -368,15 +378,15 @@
 
   // ── Delete saved wheel ──
   function deleteSavedWheel(name) {
-    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    var saved = readSavedWheels();
     delete saved[name];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    writeSavedWheels(saved);
     renderSavedWheels();
   }
 
   // ── Render saved wheels list ──
   function renderSavedWheels() {
-    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    var saved = readSavedWheels();
     var names = Object.keys(saved);
     if (names.length === 0) {
       savedWheelsEl.hidden = true;

@@ -110,6 +110,7 @@ function handleCellClick(row, col) {
     updateStatus();
     renderBoard();
     updateScoreboard();
+    saveTicTacToe();
 
     // If CPU mode and game continues and it's O's turn, let CPU play
     if (isCPU && !game.winner && game.currentPlayer === 'O') {
@@ -118,6 +119,7 @@ function handleCellClick(row, col) {
             updateStatus();
             renderBoard();
             updateScoreboard();
+            saveTicTacToe();
         }, 400);
     }
 }
@@ -203,16 +205,71 @@ function resetGame() {
     game.resetGame();
     updateStatus();
     renderBoard();
+    saveTicTacToe();
     // Optionally reset scores here if you want scores to reset with the game
     // playerXScore = 0;
     // playerOScore = 0;
     // updateScoreboard();
 }
 
+const TIC_TAC_TOE_SAVE_KEY = 'ticTacToeSave';
+
+function saveTicTacToe() {
+    if (!window.CoolplaySave) return;
+    window.CoolplaySave.setJson(TIC_TAC_TOE_SAVE_KEY, {
+        board: game.board,
+        currentPlayer: game.currentPlayer,
+        winner: game.winner,
+        isCPU: isCPU,
+        playerXScore: playerXScore,
+        playerOScore: playerOScore
+    });
+}
+
+function initGameState() {
+    const saved = window.CoolplaySave ? window.CoolplaySave.getJson(TIC_TAC_TOE_SAVE_KEY, null) : null;
+    if (saved && Array.isArray(saved.board) && saved.board.length === 3) {
+        game.board = saved.board;
+        game.currentPlayer = saved.currentPlayer === 'O' ? 'O' : 'X';
+        game.winner = saved.winner || null;
+        if (typeof saved.playerXScore === 'number') playerXScore = saved.playerXScore;
+        if (typeof saved.playerOScore === 'number') playerOScore = saved.playerOScore;
+        if (saved.isCPU === true || saved.isCPU === false) {
+            isCPU = saved.isCPU;
+            modeFriendBtn.style.opacity = isCPU ? '0.7' : '1';
+            modeCpuBtn.style.opacity = isCPU ? '1' : '0.7';
+            const sel = document.getElementById('opponent-select');
+            if (sel) sel.style.display = 'none';
+        }
+        renderBoard();
+        updateScoreboard();
+        if (game.winner === 'Draw') {
+            statusDiv.textContent = "It's a draw!";
+        } else if (game.winner) {
+            statusDiv.textContent = `Player ${game.winner} wins!`;
+        } else if (isCPU === null) {
+            statusDiv.textContent = 'Choose opponent: Friend or CPU';
+        } else {
+            statusDiv.textContent = `Player ${game.currentPlayer}'s turn`;
+        }
+        if (isCPU && !game.winner && game.currentPlayer === 'O') {
+            setTimeout(() => {
+                makeCpuMove();
+                updateStatus();
+                renderBoard();
+                updateScoreboard();
+                saveTicTacToe();
+            }, 400);
+        }
+        return;
+    }
+    renderBoard();
+    updateStatus();
+    updateScoreboard();
+}
+
 // Initial render
-renderBoard();
-updateStatus();
-updateScoreboard();
+initGameState();
 
 function updateScoreboard() {
     playerXScoreSpan.textContent = playerXScore;

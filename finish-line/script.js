@@ -19,6 +19,26 @@ var timerStartTime = null;
 var timerRunning = false;
 var timerElapsed = 0;
 
+var FINISH_LINE_SAVE_KEY = 'finishLineBest';
+
+function updateBestTimeDisplay() {
+	var el = document.getElementById('best-time');
+	if (!el) return;
+	var best = window.CoolplaySave ? window.CoolplaySave.getJson(FINISH_LINE_SAVE_KEY, null) : null;
+	el.textContent = (typeof best === 'number' && isFinite(best)) ? 'Best time: ' + best.toFixed(2) + 's' : '';
+}
+
+function recordFinishTime(seconds) {
+	if (!window.CoolplaySave || typeof seconds !== 'number' || !isFinite(seconds)) return;
+	var best = window.CoolplaySave.getJson(FINISH_LINE_SAVE_KEY, null);
+	if (typeof best !== 'number' || !isFinite(best) || seconds < best) {
+		window.CoolplaySave.setJson(FINISH_LINE_SAVE_KEY, seconds);
+		updateBestTimeDisplay();
+	}
+}
+
+updateBestTimeDisplay();
+
 function handleCharacterChoice(imageSrc, luigi, peach, toad) {
 	showControlChoiceModal(function(wantsDPad) {
 		useDPad = wantsDPad;
@@ -298,6 +318,7 @@ function updateGameArea() {
 		ctx.font = "bold 26px Arial";
 		ctx.textAlign = "left";
 		ctx.fillText("Finish Time: " + timerElapsed.toFixed(2) + "s", 20, 46);
+		recordFinishTime(timerElapsed);
 		// Show the restart button
 		if (!document.getElementById("restart-button")) {
 			new RestartButton(650, 400, 200, 50, "Restart Game");

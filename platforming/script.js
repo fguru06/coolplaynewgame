@@ -186,24 +186,27 @@
   var SAVE_KEY = 'platforming-progress';
 
   function saveProgress() {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
+    var payload = {
       level: currentLevel,
       coins: coinsCollected,
       deaths: totalDeaths,
       lives: lives
-    }));
+    };
+    if (window.CoolplaySave) window.CoolplaySave.setJson(SAVE_KEY, payload);
+    else localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   }
 
   function loadProgress() {
     try {
-      var data = JSON.parse(localStorage.getItem(SAVE_KEY));
+      var data = window.CoolplaySave ? window.CoolplaySave.getJson(SAVE_KEY, null) : JSON.parse(localStorage.getItem(SAVE_KEY));
       if (data && data.level !== undefined) return data;
     } catch (e) {}
     return null;
   }
 
   function clearProgress() {
-    localStorage.removeItem(SAVE_KEY);
+    if (window.CoolplaySave) window.CoolplaySave.remove(SAVE_KEY);
+    else localStorage.removeItem(SAVE_KEY);
   }
 
   // ── Character selection ──

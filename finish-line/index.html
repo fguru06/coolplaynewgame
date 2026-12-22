@@ -21,11 +21,16 @@
 				Select Toad
 			</button>
 			<button onclick="window.location.href='../index.html'">Home</button>
+			<p id="best-time" style="color:#e8e8ff; font-family:Arial, sans-serif; margin:10px 0;"></p>
 		</div>
 		<canvas id="gameCanvas" style="display: none"></canvas>
 		<audio id="win-audio" src="../drag-game/Mario-type-beat.mp3" preload="auto"></audio>
 		<audio id="lose-audio" src="../drag-game/Losing-sound.mp3" preload="auto"></audio>
-		<script src="script.js"></script>
+		<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="../account-save.js"></script>
+<script src="script.js"></script>
 		<div id="restart-button-container"></div>
 	</body>
 </html>
