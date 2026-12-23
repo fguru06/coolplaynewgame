@@ -1,0 +1,140 @@
+/* ═══════════════════════════════════════════
+   GAME TOOLBAR — shared top bar for all games/apps
+   ═══════════════════════════════════════════ */
+
+.game-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    width: 100%;
+    box-sizing: border-box;
+    background: linear-gradient(90deg, rgba(26, 10, 58, 0.96), rgba(13, 27, 74, 0.96), rgba(26, 10, 58, 0.96));
+    border-bottom: 1px solid rgba(139, 92, 246, 0.28);
+    box-shadow: 0 8px 24px rgba(6, 6, 26, 0.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.game-toolbar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    box-sizing: border-box;
+}
+
+.game-toolbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.game-toolbar__spacer {
+    flex: 1 1 auto;
+}
+
+.game-toolbar button,
+.game-toolbar .game-toolbar__btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 9px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: linear-gradient(90deg, #8b5cf6, #6d28d9);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.25);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    box-sizing: border-box;
+}
+
+.game-toolbar button:hover,
+.game-toolbar .game-toolbar__btn:hover {
+    background: linear-gradient(90deg, #9b6cf8, #7c3aed);
+    color: #fff;
+    font-size: 0.95rem;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(139, 92, 246, 0.4);
+}
+
+.game-toolbar .game-toolbar__home {
+    background: rgba(30, 25, 65, 0.85);
+    border-color: rgba(139, 92, 246, 0.32);
+    color: #e8e0ff;
+    box-shadow: none;
+}
+
+.game-toolbar .game-toolbar__home:hover {
+    background: rgba(45, 38, 95, 0.95);
+    color: #fff;
+}
+
+/* Logged-in player ELO badge */
+.player-elo-badge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    width: 58px;
+    height: 54px;
+    padding: 4px;
+    box-sizing: border-box;
+    border: 1px solid rgba(6, 214, 160, 0.45);
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(6, 214, 160, 0.18), rgba(139, 92, 246, 0.24));
+    box-shadow: 0 4px 14px rgba(6, 214, 160, 0.16);
+    color: #e8e0ff;
+    line-height: 1;
+}
+.player-elo-badge[hidden] { display: none; }
+.game-toolbar__inner > .player-elo-badge { margin-left: auto; }
+.player-elo-badge__label {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #06d6a0;
+}
+.player-elo-badge__value {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #ffd166;
+}
+
+/* Restart buttons appended to the toolbar by game scripts */
+.game-toolbar #restart-button-container {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.game-toolbar #restart-button-container:empty {
+    display: none;
+}

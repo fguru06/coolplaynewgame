@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic-Tac-Toe Game</title>
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../toolbar.css">
   <style>
     body {
       font-family: 'Roboto', Arial, sans-serif;
@@ -15,8 +16,9 @@
       min-height: 100vh;
       margin: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       color: #e0d8f8;
     }
 
@@ -159,17 +161,23 @@
   </style>
 </head>
 <body>
+    <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+      <div class="game-toolbar__inner">
+        <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+        <div class="game-toolbar__group">
+          <button onclick="resetGame()">Restart Game</button>
+          <div id="opponent-select" style="display:flex; gap:8px; align-items:center;">
+            <div style="font-size:0.95rem;color:#a098c8">Opponent:</div>
+            <button id="mode-friend">Friend</button>
+            <button id="mode-cpu">CPU</button>
+          </div>
+        </div>
+      </div>
+    </header>
     <div class="container">
       <h1>Tic-Tac-Toe</h1>
       <div id="status">Player X's turn</div>
-      <div id="opponent-select" style="margin-top:10px; display:flex; gap:8px; align-items:center;">
-        <div style="font-size:0.95rem;color:#475569">Opponent:</div>
-        <button id="mode-friend">Friend</button>
-        <button id="mode-cpu">CPU</button>
-      </div>
       <div id="board"></div>
-      <button onclick="resetGame()">Restart Game</button>
-      <button class="home-button" onclick="window.location.href='../index.html'">Home</button>
       
   <!-- Party Popper Animation -->
   <div id="popper-container" style="position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999;"></div>

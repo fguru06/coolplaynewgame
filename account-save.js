@@ -19,14 +19,18 @@
     "checkersGameSave",
     "chessGameSave",
     "finishLineBest",
-    "machinesProgress"
+    "machinesProgress",
+    "coolplayPlayerElo"
   ];
 
   var META_KEY = "coolplay-save-meta-v1";
+  var PLAYER_ELO_KEY = "coolplayPlayerElo";
+  var DEFAULT_PLAYER_ELO = 1000;
   var MIN_PUSH_INTERVAL = 4000;
 
   var db = null;
   var currentUser = null;
+  var authResolved = false;
   var pendingKeys = {};
   var pushTimer = null;
   var lastPushAt = 0;
@@ -104,6 +108,71 @@
 
   function setJson(key, value) {
     set(key, JSON.stringify(value));
+  }
+
+  function getPlayerElo() {
+    var value = parseInt(get(PLAYER_ELO_KEY), 10);
+    return isFinite(value) && value > 0 ? value : DEFAULT_PLAYER_ELO;
+  }
+
+  function setPlayerElo(value) {
+    var numeric = Number(value);
+    var clamped = isFinite(numeric) ? Math.max(100, Math.min(4000, Math.round(numeric))) : DEFAULT_PLAYER_ELO;
+    set(PLAYER_ELO_KEY, String(clamped));
+    updateToolbarEloBadge();
+    return clamped;
+  }
+
+  function getStoredUser() {
+    try {
+      var raw = localStorage.getItem("coolplay_user");
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function getActiveUser() {
+    if (currentUser) {
+      return currentUser;
+    }
+    return authResolved ? null : getStoredUser();
+  }
+
+  function ensureToolbarEloBadge() {
+    var container = document.querySelector(".game-toolbar__inner") || document.querySelector(".site-header__auth");
+    if (!container) {
+      return null;
+    }
+    var badge = container.querySelector(".player-elo-badge");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.className = "player-elo-badge";
+      badge.setAttribute("role", "status");
+      badge.setAttribute("aria-label", "Player ELO");
+      badge.hidden = true;
+      container.appendChild(badge);
+    }
+    return badge;
+  }
+
+  function updateToolbarEloBadge() {
+    var badge = ensureToolbarEloBadge();
+    if (!badge) {
+      return;
+    }
+    var user = getActiveUser();
+    if (!user) {
+      badge.hidden = true;
+      badge.innerHTML = "";
+      return;
+    }
+    var elo = getPlayerElo();
+    badge.innerHTML =
+      '<span class="player-elo-badge__label">ELO</span>' +
+      '<span class="player-elo-badge__value">' + elo + "</span>";
+    badge.title = (user.displayName || user.email || "Player") + " · ELO " + elo;
+    badge.hidden = false;
   }
 
   function schedulePush() {
@@ -221,7 +290,9 @@
   }
 
   function startSync(user) {
+    authResolved = true;
     currentUser = user || null;
+    updateToolbarEloBadge();
     if (!currentUser || !db) {
       return;
     }
@@ -272,13 +343,21 @@
     remove: remove,
     getJson: getJson,
     setJson: setJson,
-    syncKeys: SYNC_KEYS.slice()
+    syncKeys: SYNC_KEYS.slice(),
+    getPlayerElo: getPlayerElo,
+    setPlayerElo: setPlayerElo,
+    isLoggedIn: function () { return Boolean(getActiveUser()); },
+    refreshPlayerEloBadge: updateToolbarEloBadge
   };
   window.COOLPLAY_FIREBASE_CONFIG = CONFIG;
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initFirebase, { once: true });
+    document.addEventListener("DOMContentLoaded", function () {
+      updateToolbarEloBadge();
+      initFirebase();
+    }, { once: true });
   } else {
+    updateToolbarEloBadge();
     initFirebase();
   }
 })();

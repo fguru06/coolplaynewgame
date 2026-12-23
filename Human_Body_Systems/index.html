@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Human Body Systems</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../toolbar.css">
 </head>
 <body>
-
-  <button onclick="window.location.href='../index.html'" style="background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:1em;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.25);margin:10px;">Home</button>
+  <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+    <div class="game-toolbar__inner">
+      <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+    </div>
+  </header>
 
   <h1>🧬 Interactive Human Body Systems 🧬</h1>
 
@@ -125,6 +129,10 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="../account-save.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

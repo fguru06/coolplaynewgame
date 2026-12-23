@@ -32,10 +32,11 @@ body {
         linear-gradient(160deg, #06061a 0%, #0d1137 52%, #0a0e2e 100%);
     color: #e0d8f8;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
     min-height: 100vh;
-    padding: 20px;
+    padding: 0;
 }
 
 /* Stars */
@@ -53,7 +54,10 @@ body::before {
 
 .star-selection-container {
     text-align: center;
+    width: 100%;
     max-width: 1200px;
+    padding: 20px;
+    box-sizing: border-box;
     position: relative; z-index: 1;
 }
 .star-selection-container h1 { margin-bottom: 10px; font-size: 36px; color: #e8e0ff; }
@@ -82,6 +86,9 @@ body::before {
 
 .game-container {
     text-align: center;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
     position: relative; z-index: 1;
 }
 

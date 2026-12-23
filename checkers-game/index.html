@@ -5,22 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Checkers</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../toolbar.css" />
 </head>
 <body>
-    <main class="game-shell">
-        <section class="panel hero-panel">
-            <p class="eyebrow">Board Game</p>
-            <h1>Checkers</h1>
-            <p class="subtitle">Local two-player checkers with optional captures, king promotion, and simple pass-and-play turns.</p>
-            <div class="actions">
+    <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+        <div class="game-toolbar__inner">
+            <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+            <div class="game-toolbar__group">
+                <button id="new-game" type="button">New Game</button>
                 <div id="opponent-select" style="display:flex; gap:8px; align-items:center;">
                     <span style="font-size:0.9rem;color:var(--muted);">Opponent:</span>
                     <button id="mode-friend" type="button" style="padding:8px 14px;">Friend</button>
                     <button id="mode-cpu" type="button" style="padding:8px 14px;">CPU</button>
                 </div>
-                <button id="new-game" type="button">New Game</button>
-                <a class="home-link" href="../index.html">Home</a>
             </div>
+        </div>
+    </header>
+    <main class="game-shell">
+        <section class="panel hero-panel">
+            <p class="eyebrow">Board Game</p>
+            <h1>Checkers</h1>
+            <p class="subtitle">Local two-player checkers with optional captures, king promotion, and simple pass-and-play turns.</p>
         </section>
 
         <section class="layout">

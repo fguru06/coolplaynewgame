@@ -11,20 +11,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px;
-}
-
-.home-btn {
-  align-self: flex-start;
-  background: linear-gradient(90deg,#8b5cf6,#6d28d9);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 1em;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(139,92,246,0.25);
-  margin-bottom: 20px;
+  padding: 0;
 }
 
 .app {
@@ -33,6 +20,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
 header {

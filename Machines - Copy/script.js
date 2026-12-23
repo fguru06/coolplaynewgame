@@ -308,14 +308,6 @@ function completeMachine() {
     status.style.color = '#4CAF50';
     status.style.fontSize = '28px';
     machine.style.border = '3px solid #4CAF50';
-    
-    // Add home button after completion
-    const homeBtn = document.createElement('button');
-    homeBtn.className = 'home-button';
-    homeBtn.textContent = 'Home';
-    homeBtn.onclick = () => window.location.href = '../index.html';
-    homeBtn.style.marginTop = '20px';
-    machine.appendChild(homeBtn);
 }
 
 (function restoreMachinesState() {

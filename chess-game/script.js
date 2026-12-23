@@ -95,15 +95,31 @@ let isCPU = null;
 let cpuElo = 200;
 const modeFriendBtn = document.getElementById("mode-friend");
 const modeCpuBtn = document.getElementById("mode-cpu");
-const eloSelect = document.getElementById("elo-select");
-const eloButtons = Array.from(document.querySelectorAll(".elo-btn"));
+const eloOptions = Array.from(document.querySelectorAll(".elo-option"));
+const eloCurrent = document.getElementById("elo-current");
 if (modeFriendBtn && modeCpuBtn) {
     modeFriendBtn.addEventListener("click", () => setMode(false));
     modeCpuBtn.addEventListener("click", () => setMode(true));
 }
-eloButtons.forEach((button) => {
+eloOptions.forEach((button) => {
     button.addEventListener("click", () => setMode(true, Number(button.dataset.elo)));
 });
+function updateEloSelection() {
+    let activeOption = null;
+    eloOptions.forEach((button) => {
+        const active = Number(button.dataset.elo) === cpuElo;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+        if (active) {
+            activeOption = button;
+        }
+    });
+    if (eloCurrent) {
+        eloCurrent.textContent = activeOption
+            ? `${activeOption.dataset.name} · ${cpuElo}`
+            : String(cpuElo);
+    }
+}
 function setMode(cpu, elo) {
     isCPU = cpu;
     if (cpu && elo) {
@@ -112,17 +128,14 @@ function setMode(cpu, elo) {
     if (isCPU) {
         modeFriendBtn.style.opacity = "0.65";
         modeCpuBtn.style.opacity = "1";
-        if (eloSelect) eloSelect.style.display = "flex";
-        eloButtons.forEach((button) => {
-            button.classList.toggle("active", Number(button.dataset.elo) === cpuElo);
-        });
     } else {
         modeFriendBtn.style.opacity = "1";
         modeCpuBtn.style.opacity = "0.65";
-        if (eloSelect) eloSelect.style.display = "none";
     }
+    updateEloSelection();
     resetGame();
 }
+updateEloSelection();
 
 render();
 
@@ -520,6 +533,10 @@ function finalizeTurn(notation, move) {
         state.message = `It is ${capitalize(state.currentPlayer)}'s turn.`;
     }
 
+    if (state.result) {
+        applyPlayerEloResult();
+    }
+
     // If CPU mode and now it's black's turn, trigger CPU move
     if (isCPU && state.currentPlayer === "black" && !state.result && !state.pendingPromotion) {
         setTimeout(() => {
@@ -529,6 +546,25 @@ function finalizeTurn(notation, move) {
 
     render();
     saveChessState();
+}
+
+function applyPlayerEloResult() {
+    if (!state.result || !isCPU) {
+        return;
+    }
+    if (!window.CoolplaySave || typeof window.CoolplaySave.getPlayerElo !== "function") {
+        return;
+    }
+    const playerElo = window.CoolplaySave.getPlayerElo();
+    const expected = 1 / (1 + Math.pow(10, (cpuElo - playerElo) / 400));
+    let score = 0.5;
+    if (state.result.title === "White wins") {
+        score = 1;
+    } else if (state.result.title === "Black wins") {
+        score = 0;
+    }
+    const newElo = window.CoolplaySave.setPlayerElo(playerElo + 32 * (score - expected));
+    state.message += ` Player ELO: ${playerElo} → ${newElo}.`;
 }
 
 const PIECE_VALUES = {
@@ -563,11 +599,50 @@ function makeCpuMove() {
     }
 }
 
-const CPU_LEVELS = {
-    200: { blunderChance: 0.4, noise: 50, shortlist: 3, searchDepth: 0, captureWeight: 0.9, hangWeight: 0.9 },
-    600: { blunderChance: 0.15, noise: 30, shortlist: 2, searchDepth: 0, captureWeight: 1, hangWeight: 1 },
-    1000: { blunderChance: 0.04, noise: 20, shortlist: 1, searchDepth: 1, captureWeight: 1, hangWeight: 1 },
-    1400: { blunderChance: 0, noise: 0, shortlist: 1, searchDepth: 2, captureWeight: 1, hangWeight: 1 }
+function createCpuLevel(elo) {
+    const progress = Math.max(0, Math.min(1, (elo - 100) / 2900));
+    const blunderChance = Math.max(0, 0.45 - ((elo - 100) / 1500) * 0.45);
+    const noise = Math.max(0, 60 - ((elo - 100) / 1900) * 60);
+    let shortlist = 1;
+    if (elo <= 700) {
+        shortlist = 3;
+    } else if (elo <= 1200) {
+        shortlist = 2;
+    }
+    let searchDepth = 0;
+    if (elo >= 700) {
+        searchDepth = 1;
+    }
+    if (elo >= 1400) {
+        searchDepth = 2;
+    }
+    if (elo >= 2400) {
+        searchDepth = 3;
+    }
+    return {
+        blunderChance: Number(blunderChance.toFixed(3)),
+        noise: Math.round(noise),
+        shortlist,
+        searchDepth,
+        captureWeight: Number((0.9 + 0.1 * progress).toFixed(2)),
+        hangWeight: Number((0.85 + 0.15 * Math.min(1, (elo - 100) / 1400)).toFixed(2))
+    };
+}
+
+const CPU_LEVELS = {};
+for (let elo = 100; elo <= 3000; elo += 100) {
+    CPU_LEVELS[elo] = createCpuLevel(elo);
+}
+
+// TIMMY — the hardest opponent in chess ever.
+CPU_LEVELS[3500] = {
+    blunderChance: 0,
+    noise: 0,
+    shortlist: 1,
+    searchDepth: 4,
+    captureWeight: 1.2,
+    hangWeight: 1.2,
+    nodeBudget: 5000
 };
 
 function chooseCpuMove(moves) {
@@ -600,7 +675,14 @@ function chooseSearchCpuMove(moves, level) {
         const simulated = cloneForSearch(state);
         applyMove(simulated, move, { simulation: true, promotionType: "queen" });
         simulated.currentPlayer = "white";
-        const score = -searchPosition(simulated, level.searchDepth, -Infinity, -bestScore, "white");
+        const score = -searchPosition(
+            simulated,
+            level.searchDepth,
+            -Infinity,
+            -bestScore,
+            "white",
+            level.nodeBudget || SEARCH_NODE_BUDGET
+        );
 
         if (score > bestScore) {
             bestScore = score;
@@ -628,7 +710,14 @@ function scoreCpuMove(move, level, blundering) {
         const simulated = cloneForSearch(state);
         applyMove(simulated, move, { simulation: true, promotionType: "queen" });
         simulated.currentPlayer = "white";
-        return -searchPosition(simulated, level.searchDepth, -Infinity, Infinity, "white");
+        return -searchPosition(
+            simulated,
+            level.searchDepth,
+            -Infinity,
+            Infinity,
+            "white",
+            level.nodeBudget || SEARCH_NODE_BUDGET
+        );
     }
 
     const piece = state.board[move.fromRow][move.fromCol];
@@ -651,8 +740,8 @@ function scoreCpuMove(move, level, blundering) {
     return score;
 }
 
-function searchPosition(currentState, depth, alpha, beta, color) {
-    if (depth === 0 || searchNodes >= SEARCH_NODE_BUDGET) {
+function searchPosition(currentState, depth, alpha, beta, color, nodeBudget = SEARCH_NODE_BUDGET) {
+    if (depth === 0 || searchNodes >= nodeBudget) {
         return evaluatePosition(currentState, color);
     }
 
@@ -671,7 +760,7 @@ function searchPosition(currentState, depth, alpha, beta, color) {
         const nextState = cloneForSearch(currentState);
         applyMove(nextState, move, { simulation: true, promotionType: "queen" });
         nextState.currentPlayer = nextColor;
-        const score = -searchPosition(nextState, depth - 1, -beta, -alpha, nextColor);
+        const score = -searchPosition(nextState, depth - 1, -beta, -alpha, nextColor, nodeBudget);
         if (score > best) {
             best = score;
         }
@@ -1707,11 +1796,8 @@ function saveChessState() {
     if (isCPU !== null) {
         modeFriendBtn.style.opacity = isCPU ? "0.65" : "1";
         modeCpuBtn.style.opacity = isCPU ? "1" : "0.65";
-        if (eloSelect) eloSelect.style.display = isCPU ? "flex" : "none";
-        eloButtons.forEach((button) => {
-            button.classList.toggle("active", Number(button.dataset.elo) === cpuElo);
-        });
     }
+    updateEloSelection();
 
     render();
 

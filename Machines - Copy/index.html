@@ -5,8 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Machine Completion Game</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../toolbar.css">
 </head>
 <body>
+    <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+        <div class="game-toolbar__inner">
+            <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+        </div>
+    </header>
     <div id="starSelection" class="star-selection-container">
         <h1>Machine Completion Game</h1>
         <h2>Pick Your Skillcheck Difficulty</h2>
@@ -46,9 +52,6 @@
                 <p>Small skillcheck size</p>
                 <p>Big completion reward</p>
             </div>
-        </div>
-        <div style="margin-top:18px; text-align:center;">
-            <button class="home-button" onclick="window.location.href='../index.html'">Home</button>
         </div>
     </div>
 

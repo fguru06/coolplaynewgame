@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cookie Clicker</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../toolbar.css">
 </head>
 <body>
+    <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+        <div class="game-toolbar__inner">
+            <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+        </div>
+    </header>
     <div class="container">
         <h1>Cookie Clicker</h1>
-        <div style="margin-bottom: 1em; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <button onclick="window.location.href='../index.html'" style="background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:1em;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.25);">Home</button>
-        </div>
         <div class="cookie-area">
             
             <img id="cookie" src="Cookie.png" alt="Cookie">

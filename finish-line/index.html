@@ -4,8 +4,15 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<link rel="stylesheet" type="text/css" href="styles.css" />
+		<link rel="stylesheet" href="../toolbar.css" />
 	</head>
 	<body>
+		<header class="game-toolbar" role="toolbar" aria-label="Game controls">
+			<div class="game-toolbar__inner">
+				<a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+				<div id="restart-button-container"></div>
+			</div>
+		</header>
 		<div id="image-selection">
 			<button id="mario-button">
 				Select Mario
@@ -20,7 +27,6 @@
 			<button id="toad-button">
 				Select Toad
 			</button>
-			<button onclick="window.location.href='../index.html'">Home</button>
 			<p id="best-time" style="color:#e8e8ff; font-family:Arial, sans-serif; margin:10px 0;"></p>
 		</div>
 		<canvas id="gameCanvas" style="display: none"></canvas>
@@ -31,6 +37,5 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <script src="../account-save.js"></script>
 <script src="script.js"></script>
-		<div id="restart-button-container"></div>
 	</body>
 </html>

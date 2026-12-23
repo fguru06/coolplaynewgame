@@ -96,7 +96,7 @@ var myGameArea = {
 		   this.canvas.width = 1500;
 		   this.canvas.height = 825;
 		   this.context = this.canvas.getContext("2d");
-		   document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+		   document.body.appendChild(this.canvas);
 		   this.interval = setInterval(updateGameArea, 20);
 		   window.addEventListener("keydown", function (e) {
 			   myGameArea.keys = myGameArea.keys || [];
@@ -286,8 +286,8 @@ class RestartButton {
 	constructor(x, y, width, height, text) {
 		this.element = document.createElement("button");
 		this.element.id = "restart-button";
+		this.element.className = "game-toolbar__btn";
 		this.element.textContent = text;
-		this.element.style.cssText = "background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:12px 28px;font-size:1.4em;font-weight:bold;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.3);margin-top:16px;";
 		document
 			.getElementById("restart-button-container")
 			.appendChild(this.element);
@@ -371,8 +371,6 @@ function createDPad() {
             <button class="dpad-btn" id="dpad-left">&#9668;</button>
             <button class="dpad-btn" id="dpad-right">&#9658;</button>
           </div>
-          <!-- Bottom-center: Home -->
-          <button id="dpad-home" style="pointer-events:auto;background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:1.2em;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.25);">Home</button>
         <!-- Bottom-right: Up & Down -->
         <div style="display:flex;gap:8px;pointer-events:auto;">
           <button class="dpad-btn" id="dpad-up">&#9650;</button>
@@ -389,10 +387,6 @@ function createDPad() {
       .dpad-btn:active { background: #c82333; }
     `;
     document.head.appendChild(style);
-    // Home button listener
-    document.getElementById('dpad-home').onclick = function() {
-      window.location.href = '../index.html';
-    };
     // D-pad event listeners
     const keyMap = { 'dpad-up': 38, 'dpad-down': 40, 'dpad-left': 37, 'dpad-right': 39 };
     Object.keys(keyMap).forEach(id => {

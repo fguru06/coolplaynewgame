@@ -330,8 +330,8 @@ class RestartButton {
 	constructor(x, y, width, height, text) {
 		this.element = document.createElement("button");
 		this.element.id = "restart-button";
+		this.element.className = "game-toolbar__btn";
 		this.element.textContent = text;
-		this.element.style.cssText = "background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:12px 28px;font-size:1.4em;font-weight:bold;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.3);margin-top:16px;";
 		document
 			.getElementById("restart-button-container")
 			.appendChild(this.element);
@@ -382,7 +382,6 @@ function createDPad() {
 						<button class="dpad-btn" id="dpad-left">&#9668;</button>
 						<button class="dpad-btn" id="dpad-right">&#9658;</button>
 					</div>
-					<button id="dpad-home" style="pointer-events:auto;background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:1.2em;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.25);">Home</button>
 					<button id="dpad-jump" style="pointer-events:auto;width:130px;height:130px;min-width:130px;max-width:130px;padding:0;font-size:4em;line-height:130px;text-align:center;border-radius:50%;border:none;flex-shrink:0;flex-grow:0;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;cursor:pointer;box-shadow:0 4px 20px rgba(239,68,68,0.4);">&#9650;</button>
 				</div>
 			</div>
@@ -395,9 +394,6 @@ function createDPad() {
 			.dpad-btn:active { background: #c82333; }
 		`;
 		document.head.appendChild(style);
-		document.getElementById('dpad-home').onclick = function() {
-			window.location.href = '../index.html';
-		};
 		document.getElementById('dpad-jump').addEventListener('touchstart', e => { e.preventDefault(); simulateKey(38, true); });
 		document.getElementById('dpad-jump').addEventListener('touchend', e => { e.preventDefault(); simulateKey(38, false); });
 		document.getElementById('dpad-jump').addEventListener('mousedown', e => { e.preventDefault(); simulateKey(38, true); });

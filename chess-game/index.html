@@ -5,31 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chess</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../toolbar.css">
 </head>
 <body>
+    <header class="game-toolbar" role="toolbar" aria-label="Game controls">
+        <div class="game-toolbar__inner">
+            <a class="game-toolbar__btn game-toolbar__home" href="../index.html">Home</a>
+            <div class="game-toolbar__group">
+                <button id="reset-btn" class="primary-btn" type="button">New Game</button>
+                <button id="hint-btn" class="secondary-btn" type="button">Restart</button>
+                <div id="opponent-select" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <span style="font-size:0.9rem;color:var(--muted);">Opponent:</span>
+                    <button id="mode-friend" class="secondary-btn" type="button" style="padding:8px 14px;">Friend</button>
+                    <button id="mode-cpu" class="secondary-btn" type="button" style="padding:8px 14px;">CPU</button>
+                </div>
+            </div>
+        </div>
+    </header>
     <main class="app-shell">
         <section class="hero-panel">
             <div>
                 <p class="eyebrow">Classic Board Game</p>
                 <h1>Chess</h1>
                 <p class="hero-copy">Play a standard game of chess with legal move validation, castling, en passant, promotion, check, checkmate, and stalemate.</p>
-            </div>
-            <div class="hero-actions">
-                <div id="opponent-select" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <span style="font-size:0.9rem;color:var(--muted);">Opponent:</span>
-                    <button id="mode-friend" class="secondary-btn" type="button" style="padding:8px 14px;">Friend</button>
-                    <button id="mode-cpu" class="secondary-btn" type="button" style="padding:8px 14px;">CPU</button>
-                    <span id="elo-select" style="display:none; gap:8px; align-items:center; margin-left:4px;">
-                        <span style="font-size:0.9rem;color:var(--muted);">Bot ELO:</span>
-                        <button class="elo-btn" type="button" data-elo="200">200</button>
-                        <button class="elo-btn" type="button" data-elo="600">600</button>
-                        <button class="elo-btn" type="button" data-elo="1000">1000</button>
-                        <button class="elo-btn" type="button" data-elo="1400">1400</button>
-                    </span>
-                </div>
-                <button id="reset-btn" class="primary-btn" type="button">New Game</button>
-                <button id="hint-btn" class="secondary-btn" type="button">Restart</button>
-                <button class="secondary-btn" type="button" onclick="window.location.href='../index.html'">Home</button>
             </div>
         </section>
 
@@ -72,6 +70,45 @@
             </div>
 
             <aside class="sidebar">
+                <section class="panel elo-panel" id="elo-panel">
+                    <div class="panel-heading">
+                        <h3>Bot ELO</h3>
+                        <span id="elo-current" class="elo-current">Sam · 200</span>
+                    </div>
+                    <div id="elo-list" class="elo-list" role="group" aria-label="Bot ELO">
+                        <button class="elo-option" type="button" data-elo="100" data-name="Alex"><span class="elo-name">Alex</span><span class="elo-value">100</span></button>
+                        <button class="elo-option" type="button" data-elo="200" data-name="Sam"><span class="elo-name">Sam</span><span class="elo-value">200</span></button>
+                        <button class="elo-option" type="button" data-elo="300" data-name="Ben"><span class="elo-name">Ben</span><span class="elo-value">300</span></button>
+                        <button class="elo-option" type="button" data-elo="400" data-name="Mia"><span class="elo-name">Mia</span><span class="elo-value">400</span></button>
+                        <button class="elo-option" type="button" data-elo="500" data-name="Leo"><span class="elo-name">Leo</span><span class="elo-value">500</span></button>
+                        <button class="elo-option" type="button" data-elo="600" data-name="Ella"><span class="elo-name">Ella</span><span class="elo-value">600</span></button>
+                        <button class="elo-option" type="button" data-elo="700" data-name="Max"><span class="elo-name">Max</span><span class="elo-value">700</span></button>
+                        <button class="elo-option" type="button" data-elo="800" data-name="Lily"><span class="elo-name">Lily</span><span class="elo-value">800</span></button>
+                        <button class="elo-option" type="button" data-elo="900" data-name="Jack"><span class="elo-name">Jack</span><span class="elo-value">900</span></button>
+                        <button class="elo-option" type="button" data-elo="1000" data-name="Ava"><span class="elo-name">Ava</span><span class="elo-value">1000</span></button>
+                        <button class="elo-option" type="button" data-elo="1100" data-name="Ryan"><span class="elo-name">Ryan</span><span class="elo-value">1100</span></button>
+                        <button class="elo-option" type="button" data-elo="1200" data-name="Grace"><span class="elo-name">Grace</span><span class="elo-value">1200</span></button>
+                        <button class="elo-option" type="button" data-elo="1300" data-name="Owen"><span class="elo-name">Owen</span><span class="elo-value">1300</span></button>
+                        <button class="elo-option" type="button" data-elo="1400" data-name="Chloe"><span class="elo-name">Chloe</span><span class="elo-value">1400</span></button>
+                        <button class="elo-option" type="button" data-elo="1500" data-name="Ethan"><span class="elo-name">Ethan</span><span class="elo-value">1500</span></button>
+                        <button class="elo-option" type="button" data-elo="1600" data-name="Sophie"><span class="elo-name">Sophie</span><span class="elo-value">1600</span></button>
+                        <button class="elo-option" type="button" data-elo="1700" data-name="Noah"><span class="elo-name">Noah</span><span class="elo-value">1700</span></button>
+                        <button class="elo-option" type="button" data-elo="1800" data-name="Hannah"><span class="elo-name">Hannah</span><span class="elo-value">1800</span></button>
+                        <button class="elo-option" type="button" data-elo="1900" data-name="Liam"><span class="elo-name">Liam</span><span class="elo-value">1900</span></button>
+                        <button class="elo-option" type="button" data-elo="2000" data-name="Emily"><span class="elo-name">Emily</span><span class="elo-value">2000</span></button>
+                        <button class="elo-option" type="button" data-elo="2100" data-name="Lucas"><span class="elo-name">Lucas</span><span class="elo-value">2100</span></button>
+                        <button class="elo-option" type="button" data-elo="2200" data-name="Olivia"><span class="elo-name">Olivia</span><span class="elo-value">2200</span></button>
+                        <button class="elo-option" type="button" data-elo="2300" data-name="Mason"><span class="elo-name">Mason</span><span class="elo-value">2300</span></button>
+                        <button class="elo-option" type="button" data-elo="2400" data-name="Sophia"><span class="elo-name">Sophia</span><span class="elo-value">2400</span></button>
+                        <button class="elo-option" type="button" data-elo="2500" data-name="Logan"><span class="elo-name">Logan</span><span class="elo-value">2500</span></button>
+                        <button class="elo-option" type="button" data-elo="2600" data-name="Isabella"><span class="elo-name">Isabella</span><span class="elo-value">2600</span></button>
+                        <button class="elo-option" type="button" data-elo="2700" data-name="James"><span class="elo-name">James</span><span class="elo-value">2700</span></button>
+                        <button class="elo-option" type="button" data-elo="2800" data-name="Charlotte"><span class="elo-name">Charlotte</span><span class="elo-value">2800</span></button>
+                        <button class="elo-option" type="button" data-elo="2900" data-name="Henry"><span class="elo-name">Henry</span><span class="elo-value">2900</span></button>
+                        <button class="elo-option" type="button" data-elo="3000" data-name="Victoria"><span class="elo-name">Victoria</span><span class="elo-value">3000</span></button>
+                        <button class="elo-option elo-option--hardest" type="button" data-elo="3500" data-name="TIMMY" title="The hardest opponent in chess ever"><span class="elo-name">TIMMY</span><span class="elo-value">3500</span></button>
+                    </div>
+                </section>
                 <section class="panel">
                     <div class="panel-heading">
                         <h3>Captured by White</h3>
